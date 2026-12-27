@@ -4,41 +4,38 @@ import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { userAPI } from '@/lib/apiClient';
 import { getCollegeShortName } from '@/lib/colleges';
-import KarmaModal from '@/components/KarmaModal';
 
-interface LeaderboardUser {
+interface CommunityPeer {
   _id: string;
   fullName: string;
   department: string;
   collegeName?: string;
   academicYear?: number;
-  karmaScore: number;
   skillsOffered?: string[];
   isVerified: boolean;
 }
 
 export default function DashboardPage() {
   const { user } = useAuth();
-  const [leaderboard, setLeaderboard] = useState<LeaderboardUser[]>([]);
-  const [loadingLeaderboard, setLoadingLeaderboard] = useState(true);
-  const [showKarmaModal, setShowKarmaModal] = useState(false);
+  const [members, setMembers] = useState<CommunityPeer[]>([]);
+  const [loadingMembers, setLoadingMembers] = useState(true);
 
   const collegeDisplay = user?.collegeName || 'Pranveer Singh Institute of Technology (PSIT), Kanpur';
   const collegeShort = getCollegeShortName(collegeDisplay);
 
   useEffect(() => {
-    async function fetchLeaderboard() {
+    async function fetchMembers() {
       try {
-        setLoadingLeaderboard(true);
+        setLoadingMembers(true);
         const res = await userAPI.getLeaderboard();
-        setLeaderboard(res.data.data || []);
+        setMembers(res.data.data || []);
       } catch (err) {
-        console.error('Failed to load leaderboard', err);
+        console.error('Failed to load campus members', err);
       } finally {
-        setLoadingLeaderboard(false);
+        setLoadingMembers(false);
       }
     }
-    fetchLeaderboard();
+    fetchMembers();
   }, []);
 
   const platformPillars = [
@@ -46,7 +43,6 @@ export default function DashboardPage() {
       title: 'Campus Marketplace',
       tag: 'Trade Gear',
       desc: 'Buy, sell, or rent semester textbooks, lab coats, and engineering drafters with verified peers.',
-      icon: '📦',
       href: '/marketplace',
       action: 'Browse Listings →',
       bgColor: 'bg-[#005F73]/10',
@@ -56,7 +52,6 @@ export default function DashboardPage() {
       title: 'Peer Skill Exchange',
       tag: 'Share Skills',
       desc: 'Match with senior peers for 1-on-1 tutoring, code reviews, and academic project guidance.',
-      icon: '🧑‍🏫',
       href: '/skills',
       action: 'Find Peer Mentors →',
       bgColor: 'bg-[#0A9396]/15',
@@ -66,7 +61,6 @@ export default function DashboardPage() {
       title: 'Real-Time Study Finder',
       tag: 'Study Rooms',
       desc: 'Join active course study groups coordinated around library pods and campus computer labs.',
-      icon: '📚',
       href: '/study-groups',
       action: 'Join Study Rooms →',
       bgColor: 'bg-[#E9D8A6]/30',
@@ -75,8 +69,7 @@ export default function DashboardPage() {
     {
       title: 'Cryptographic Handshake',
       tag: 'Zero-Trust Engine',
-      desc: 'Verify physical transfers with dynamic CSPRNG OTP and ephemeral QR codes to earn Campus Karma.',
-      icon: '🤝',
+      desc: 'Verify physical item pickups with dynamic CSPRNG OTP and ephemeral QR codes for safe purchases.',
       href: '/handshake',
       action: 'Open Handshake Screen →',
       bgColor: 'bg-[#BB3E03]/15',
@@ -91,10 +84,10 @@ export default function DashboardPage() {
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-2">
             <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#94D2BD]/30 text-[#005F73] border border-[#0A9396]/30">
-              ✓ Verified Member
+              Verified Member
             </span>
             <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#E9D8A6] text-[#001219] border border-[#0A9396]/20" title={collegeDisplay}>
-              🏫 {collegeDisplay}
+              {collegeDisplay}
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#005F73] tracking-tight">
@@ -105,30 +98,13 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        {/* Karma Stat Card & Profile link */}
+        {/* Profile link */}
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => setShowKarmaModal(true)}
-            title="Click to view Karma Collection History & Rewards"
-            className="bg-[#faf8f5] hover:bg-[#E9D8A6]/40 border-2 border-[#0A9396] rounded-2xl p-4 text-center min-w-[150px] shadow-xs transition cursor-pointer group"
-          >
-            <span className="text-xs font-bold text-gray-500 uppercase tracking-wider block">
-              Reputation
-            </span>
-            <div className="text-3xl font-black text-[#005F73] my-0.5 group-hover:scale-105 transition transform">
-              ⚡ {user?.karmaScore ?? 10}
-            </div>
-            <span className="text-[11px] font-extrabold text-[#0A9396] block underline">
-              View Karma History ➔
-            </span>
-          </button>
-
           <Link
             href="/profile"
-            className="px-4 py-4 bg-[#005F73] hover:bg-[#0A9396] text-white text-xs font-bold rounded-2xl transition shadow-xs flex flex-col items-center justify-center gap-1 cursor-pointer"
+            className="px-5 py-4 bg-[#005F73] hover:bg-[#0A9396] text-white text-xs font-bold rounded-2xl transition shadow-xs flex items-center justify-center gap-2 cursor-pointer"
           >
-            <span className="text-lg">👤</span>
-            <span>My Profile</span>
+            <span>My Profile →</span>
           </Link>
         </div>
       </div>
@@ -159,7 +135,7 @@ export default function DashboardPage() {
             href="/setup-profile"
             className="text-xs font-bold text-[#005F73] hover:underline flex items-center gap-1 cursor-pointer"
           >
-            <span>✏️</span> Edit Details
+            <span>Edit</span> Edit Details
           </Link>
         </div>
 
@@ -167,24 +143,26 @@ export default function DashboardPage() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 text-xs">
           <div className="bg-white p-3 rounded-2xl border border-gray-200">
             <span className="text-gray-400 block text-[11px] font-medium">Department</span>
-            <span className="font-extrabold text-[#001219]">{user?.department || 'Computer Science'}</span>
+            <span className="font-extrabold text-[#001219]">{user?.department || 'Not set'}</span>
           </div>
 
           <div className="bg-white p-3 rounded-2xl border border-gray-200">
             <span className="text-gray-400 block text-[11px] font-medium">Academic Year</span>
             <span className="font-extrabold text-[#001219]">
-              Year {user?.academicYear || 2} {user?.section ? `(Sec ${user.section})` : ''}
+              {user?.academicYear
+                ? `Year ${user.academicYear}${user?.section ? ` (Sec ${user.section})` : ''}`
+                : 'Not set'}
             </span>
           </div>
 
           <div className="bg-white p-3 rounded-2xl border border-gray-200">
             <span className="text-gray-400 block text-[11px] font-medium">College Roll / ID</span>
-            <span className="font-extrabold font-mono text-[#005F73]">{user?.collegeId || 'VERIFIED'}</span>
+            <span className="font-extrabold font-mono text-[#005F73]">{user?.collegeId || 'Not set'}</span>
           </div>
 
           <div className="bg-white p-3 rounded-2xl border border-gray-200">
-            <span className="text-gray-400 block text-[11px] font-medium">Karma Status</span>
-            <span className="font-extrabold text-[#CA6702]">⚡ {user?.karmaScore ?? 10} Tokens</span>
+            <span className="text-gray-400 block text-[11px] font-medium">Account Status</span>
+            <span className="font-extrabold text-[#0A9396]">Verified</span>
           </div>
         </div>
 
@@ -202,19 +180,17 @@ export default function DashboardPage() {
       </div>
 
       {/* ── Quick Action Shortcuts ────────────────────────────────────── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {[
-          { label: 'List Academic Gear', href: '/marketplace', icon: '📦', color: 'hover:border-[#005F73]' },
-          { label: 'Find Peer Mentor', href: '/skills', icon: '🧑‍🏫', color: 'hover:border-[#0A9396]' },
-          { label: 'Join Study Pod', href: '/study-groups', icon: '📚', color: 'hover:border-[#001219]' },
-          { label: 'Explore Campus Map', href: '/map', icon: '🗺️', color: 'hover:border-[#EE9B00]' },
+          { label: 'List Item for Sale', href: '/marketplace', color: 'hover:border-[#005F73]' },
+          { label: 'Find Peer Mentor', href: '/skills', color: 'hover:border-[#0A9396]' },
+          { label: 'Join Study Pod', href: '/study-groups', color: 'hover:border-[#001219]' },
         ].map((action) => (
           <Link
             key={action.label}
             href={action.href}
             className={`p-4 bg-white rounded-2xl border border-gray-200 shadow-xs transition flex items-center gap-3 ${action.color}`}
           >
-            <span className="text-2xl">{action.icon}</span>
             <span className="text-xs font-bold text-[#001219] leading-tight">{action.label}</span>
           </Link>
         ))}
@@ -230,9 +206,11 @@ export default function DashboardPage() {
             <div>
               <div className="flex items-center justify-between mb-4">
                 <div
-                  className={`w-12 h-12 rounded-2xl ${p.bgColor} flex items-center justify-center text-2xl shadow-xs`}
+                  className={`w-12 h-12 rounded-2xl ${p.bgColor} flex items-center justify-center shadow-xs`}
                 >
-                  {p.icon}
+                  <span className="font-black text-sm" style={{ color: p.accentColor }}>
+                    {p.title.split(' ').map(w => w[0]).join('').slice(0, 3)}
+                  </span>
                 </div>
                 <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#E9D8A6] text-[#001219]">
                   {p.tag}
@@ -257,41 +235,39 @@ export default function DashboardPage() {
         ))}
       </div>
 
-      {/* ── Live Campus Karma Leaderboard ─────────────────────────────── */}
+      {/* ── Verified Campus Peers ─────────────────────────────────────── */}
       <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-200 shadow-xs space-y-4">
         <div className="flex items-center justify-between pb-3 border-b border-gray-100">
           <div>
             <h2 className="text-xl font-black text-[#005F73] flex items-center gap-2">
-              <span>⚡</span> Campus Karma Leaderboard
+              Active Campus Peers
             </h2>
             <p className="text-xs text-gray-500 mt-0.5">
-              Recognizing top peers for verified academic handshakes and mentorship.
+              Connect with verified peers across your campus network.
             </p>
           </div>
-          <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#E9D8A6] text-[#001219]">
-            Campus Rank
-          </span>
+          <Link href="/skills" className="text-xs font-bold px-3 py-1 rounded-full bg-[#E9D8A6] text-[#001219] hover:opacity-90 transition">
+            Explore Peers →
+          </Link>
         </div>
 
-        {loadingLeaderboard ? (
-          <div className="py-8 text-center text-xs text-gray-400">Loading campus rankings...</div>
-        ) : leaderboard.length === 0 ? (
-          <div className="py-8 text-center text-xs text-gray-400">No student rankings available yet.</div>
+        {loadingMembers ? (
+          <div className="py-8 text-center text-xs text-gray-400">Loading campus peers...</div>
+        ) : members.length === 0 ? (
+          <div className="py-8 text-center text-xs text-gray-400">No campus peers available yet.</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-gray-200 text-gray-400 uppercase tracking-wider text-[10px]">
-                  <th className="py-2.5 px-3">Rank</th>
                   <th className="py-2.5 px-3">Student</th>
                   <th className="py-2.5 px-3">Department</th>
                   <th className="py-2.5 px-3">Top Skills</th>
-                  <th className="py-2.5 px-3 text-right">Campus Karma</th>
+                  <th className="py-2.5 px-3 text-right">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {leaderboard.slice(0, 5).map((peer, idx) => {
-                  const rankIcons = ['🥇', '🥈', '🥉', '4', '5'];
+                {members.slice(0, 5).map((peer) => {
                   const isCurrentUser = peer._id === user?.id;
                   return (
                     <tr
@@ -300,9 +276,6 @@ export default function DashboardPage() {
                         isCurrentUser ? 'bg-[#faf8f5] font-bold' : ''
                       }`}
                     >
-                      <td className="py-3 px-3 font-bold text-sm">
-                        {idx < 3 ? rankIcons[idx] : `#${rankIcons[idx]}`}
-                      </td>
                       <td className="py-3 px-3">
                         <div className="font-extrabold text-[#005F73]">
                           {peer.fullName} {isCurrentUser && '(You)'}
@@ -312,7 +285,7 @@ export default function DashboardPage() {
                         </span>
                       </td>
                       <td className="py-3 px-3 text-[#001219]">
-                        {peer.department || 'Computer Science'}
+                        {peer.department || 'Not set'}
                       </td>
                       <td className="py-3 px-3">
                         <div className="flex flex-wrap gap-1">
@@ -326,8 +299,8 @@ export default function DashboardPage() {
                           ))}
                         </div>
                       </td>
-                      <td className="py-3 px-3 text-right font-black text-sm text-[#005F73]">
-                        ⚡ {peer.karmaScore}
+                      <td className="py-3 px-3 text-right font-bold text-xs text-[#0A9396]">
+                        Active
                       </td>
                     </tr>
                   );
@@ -338,15 +311,15 @@ export default function DashboardPage() {
         )}
       </div>
 
-      {/* ── 60-Second Demo User Flow Guide ────────────────────────────── */}
+      {/* ── User Flow Guide ───────────────────────────────────────────── */}
       <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-xs">
         <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">
-          🎬 The CampusConnect Verified Journey
+          The CampusConnect Verified Journey
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
           <div className="p-3 bg-[#005F73]/10 rounded-xl">
             <strong className="text-[#005F73] block mb-1">01. Discover</strong>
-            Browse academic equipment or find DBMS / OS peer mentors.
+            Browse academic items by price or find DBMS / OS peer mentors.
           </div>
           <div className="p-3 bg-[#0A9396]/15 rounded-xl">
             <strong className="text-[#005F73] block mb-1">02. Coordinate</strong>
@@ -354,20 +327,14 @@ export default function DashboardPage() {
           </div>
           <div className="p-3 bg-[#E9D8A6]/40 rounded-xl">
             <strong className="text-[#001219] block mb-1">03. Handshake</strong>
-            Meet in Safe Exchange Zones and verify with 6-digit OTP & QR.
+            Meet on campus and verify your purchase with 6-digit OTP &amp; QR.
           </div>
           <div className="p-3 bg-[#BB3E03]/15 rounded-xl">
-            <strong className="text-[#BB3E03] block mb-1">04. Earn & Review</strong>
-            Earn +15 Karma per exchange, plus +5 bonus for 5-star peer reviews!
+            <strong className="text-[#BB3E03] block mb-1">04. Review</strong>
+            Leave a rating to help build trust across your campus community.
           </div>
         </div>
       </div>
-
-      {/* Karma Collection History & Rewards Hub Modal */}
-      <KarmaModal
-        isOpen={showKarmaModal}
-        onClose={() => setShowKarmaModal(false)}
-      />
     </div>
   );
 }

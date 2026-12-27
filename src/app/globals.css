@@ -93,3 +93,7 @@ body {
 .border-coral { border-color: #BB3E03; }
 
 .text-body { color: #001219; }
+
+/* Hide scrollbar for mobile nav strips */
+.scrollbar-hide::-webkit-scrollbar { display: none; }
+.scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }

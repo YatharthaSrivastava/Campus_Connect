@@ -34,10 +34,6 @@ const ratingSchema = new mongoose.Schema(
       trim: true,
       maxlength: 500,
     },
-    karmaAwarded: {
-      type: Number,
-      default: 5,
-    },
   },
   {
     timestamps: true,

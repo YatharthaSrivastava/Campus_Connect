@@ -15,7 +15,6 @@ const memoryRatings = [
     revieweeId: '64f1a2b3c4d5e6f7a8b9c001',
     stars: 5,
     feedback: 'Super fast handshake at Library Pod. The drafting kit was in mint condition!',
-    karmaAwarded: 5,
     createdAt: new Date(Date.now() - 3600000 * 24),
   },
   {
@@ -25,58 +24,10 @@ const memoryRatings = [
     revieweeId: '64f1a2b3c4d5e6f7a8b9c001',
     stars: 5,
     feedback: 'Great peer mentor for DBMS and React. Highly recommended!',
-    karmaAwarded: 5,
     createdAt: new Date(Date.now() - 3600000 * 12),
   },
 ];
 
-const memoryKarmaHistory = [
-  {
-    _id: 'kh_01',
-    userId: '64f1a2b3c4d5e6f7a8b9c001',
-    amount: 10,
-    title: 'Campus Onboarding Bonus',
-    description: 'Initial student trust allocation for joining CampusConnect.',
-    category: 'welcome',
-    createdAt: new Date(Date.now() - 3600000 * 48),
-  },
-  {
-    _id: 'kh_02',
-    userId: '64f1a2b3c4d5e6f7a8b9c002',
-    amount: 10,
-    title: 'Campus Onboarding Bonus',
-    description: 'Initial student trust allocation for joining CampusConnect.',
-    category: 'welcome',
-    createdAt: new Date(Date.now() - 3600000 * 72),
-  },
-  {
-    _id: 'kh_03',
-    userId: '64f1a2b3c4d5e6f7a8b9c002',
-    amount: 15,
-    title: 'Verified Handshake Transfer',
-    description: 'Physical exchange verified at Library Pod 3.',
-    category: 'handshake',
-    createdAt: new Date(Date.now() - 3600000 * 24),
-  },
-  {
-    _id: 'kh_04',
-    userId: '64f1a2b3c4d5e6f7a8b9c002',
-    amount: 5,
-    title: 'Excellence Review Bonus',
-    description: 'Received a 5-star peer review for mentoring.',
-    category: 'rating',
-    createdAt: new Date(Date.now() - 3600000 * 12),
-  },
-  {
-    _id: 'kh_05',
-    userId: '64f1a2b3c4d5e6f7a8b9c002',
-    amount: 15,
-    title: 'Verified Handshake Transfer',
-    description: 'Physical exchange verified at CS Lab 2.',
-    category: 'handshake',
-    createdAt: new Date(Date.now() - 3600000 * 6),
-  },
-];
 const memoryUsers = [
   {
     _id: '64f1a2b3c4d5e6f7a8b9c001',
@@ -84,7 +35,6 @@ const memoryUsers = [
     email: 'yathartha@psit.ac.in',
     fullName: 'Yathartha Gupta',
     department: 'Computer Science',
-    karmaScore: 10,
     isVerified: true,
     collegeId: 'PSIT22CS101',
     academicYear: 3,
@@ -102,7 +52,6 @@ const memoryUsers = [
     email: 'priya.sharma@psit.ac.in',
     fullName: 'Priya Sharma',
     department: 'Computer Science',
-    karmaScore: 45,
     isVerified: true,
     collegeId: 'PSIT21CS042',
     academicYear: 4,
@@ -120,7 +69,6 @@ const memoryUsers = [
     email: 'aman.verma@psit.ac.in',
     fullName: 'Aman Verma',
     department: 'Information Technology',
-    karmaScore: 25,
     isVerified: true,
     collegeId: 'PSIT22IT018',
     academicYear: 3,
@@ -143,7 +91,7 @@ const memoryListings = [
     title: 'Database System Concepts (Silberschatz/Korth) 7th Edition',
     description: 'Clean copy, highlighted key exam topics for KCS501 syllabus. No missing pages.',
     category: 'textbook',
-    priceOrKarma: 350,
+    price: 350,
     status: 'active',
     condition: 'Like New',
     images: ['https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=500&q=80'],
@@ -157,7 +105,7 @@ const memoryListings = [
     title: 'PSIT Chemistry & Physics Lab Coat (Size L, White)',
     description: 'Clean, freshly washed lab coat required for 1st/2nd year laboratory coursework.',
     category: 'lab_coat',
-    priceOrKarma: 180,
+    price: 180,
     status: 'active',
     condition: 'Good',
     images: ['https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=500&q=80'],
@@ -171,7 +119,7 @@ const memoryListings = [
     title: 'Engineering Graphics Mini-Drafter with Hard Case & Sheet Clips',
     description: 'Fully functional Omega drafting arm for Engineering Drawing exams. Includes scale.',
     category: 'tool',
-    priceOrKarma: 420,
+    price: 420,
     status: 'active',
     condition: 'Good',
     images: ['https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=500&q=80'],
@@ -185,7 +133,7 @@ const memoryListings = [
     title: 'Casio FX-991EX ClassWiz Scientific Calculator (Non-Programmable)',
     description: 'Permitted in university examinations. Dual solar & battery powered, perfect condition.',
     category: 'electronics',
-    priceOrKarma: 750,
+    price: 750,
     status: 'active',
     condition: 'Like New',
     images: ['https://images.unsplash.com/photo-1594980596870-8aa52a78d8cd?w=500&q=80'],
@@ -229,6 +177,8 @@ const memoryStudySessions = [
 ];
 
 const memoryTransactions = [];
+const memoryChatMessages = [];
+const memoryConversations = [];
 
 // ── Store Service API ───────────────────────────────────────────────────────
 const StoreService = {
@@ -260,7 +210,6 @@ const StoreService = {
     }
     const newUser = {
       _id: crypto.randomBytes(12).toString('hex'),
-      karmaScore: 10,
       isVerified: true,
       createdAt: new Date(),
       ...data,
@@ -390,15 +339,13 @@ const StoreService = {
     return memoryTransactions.find((t) => t._id.toString() === id.toString()) || null;
   },
 
-  async completeTransaction(id, buyerId, sellerId, karmaAwarded = 15) {
+  async completeTransaction(id) {
     if (getIsConnected()) {
       const tx = await Transaction.findById(id);
       if (tx) {
         tx.status = 'completed';
         tx.completedAt = new Date();
         await tx.save();
-        await User.findByIdAndUpdate(buyerId, { $inc: { karmaScore: karmaAwarded } });
-        await User.findByIdAndUpdate(sellerId, { $inc: { karmaScore: karmaAwarded } });
         if (tx.listingId) {
           await Listing.findByIdAndUpdate(tx.listingId, { status: 'sold' });
         }
@@ -410,31 +357,6 @@ const StoreService = {
     if (tx) {
       tx.status = 'completed';
       tx.completedAt = new Date();
-      // Award karma to both buyer and seller
-      const buyer = memoryUsers.find((u) => u._id.toString() === buyerId.toString());
-      if (buyer) buyer.karmaScore = (buyer.karmaScore || 10) + karmaAwarded;
-      const seller = memoryUsers.find((u) => u._id.toString() === sellerId.toString());
-      if (seller) seller.karmaScore = (seller.karmaScore || 10) + karmaAwarded;
-
-      // Add to Karma History Ledger
-      memoryKarmaHistory.unshift({
-        _id: crypto.randomBytes(12).toString('hex'),
-        userId: buyerId,
-        amount: karmaAwarded,
-        title: 'Verified Handshake Transfer',
-        description: 'Physical exchange verified via cryptographic OTP & QR.',
-        category: 'handshake',
-        createdAt: new Date(),
-      });
-      memoryKarmaHistory.unshift({
-        _id: crypto.randomBytes(12).toString('hex'),
-        userId: sellerId,
-        amount: karmaAwarded,
-        title: 'Verified Handshake Transfer',
-        description: 'Physical exchange verified via cryptographic OTP & QR.',
-        category: 'handshake',
-        createdAt: new Date(),
-      });
 
       // Mark listing as sold
       const listing = memoryListings.find((l) => l._id.toString() === tx.listingId.toString());
@@ -456,7 +378,6 @@ const StoreService = {
 
   // Ratings & Peer Reviews
   async createRating({ transactionId, reviewerId, reviewerName, revieweeId, stars, feedback }) {
-    const karmaBonus = 5;
     if (getIsConnected()) {
       const rating = await Rating.create({
         transactionId,
@@ -465,15 +386,7 @@ const StoreService = {
         revieweeId,
         stars,
         feedback,
-        karmaAwarded: karmaBonus,
       });
-
-      // Award +5 Karma to reviewer for providing feedback
-      await User.findByIdAndUpdate(reviewerId, { $inc: { karmaScore: karmaBonus } });
-      // If 5 stars, award +5 bonus Karma to reviewee as excellence reward
-      if (stars === 5) {
-        await User.findByIdAndUpdate(revieweeId, { $inc: { karmaScore: 5 } });
-      }
 
       return rating;
     }
@@ -486,37 +399,9 @@ const StoreService = {
       revieweeId,
       stars,
       feedback,
-      karmaAwarded: karmaBonus,
       createdAt: new Date(),
     };
     memoryRatings.unshift(rating);
-
-    // Update in-memory karma
-    const reviewer = memoryUsers.find((u) => u._id.toString() === reviewerId?.toString());
-    if (reviewer) reviewer.karmaScore = (reviewer.karmaScore || 10) + karmaBonus;
-    memoryKarmaHistory.unshift({
-      _id: crypto.randomBytes(12).toString('hex'),
-      userId: reviewerId,
-      amount: karmaBonus,
-      title: 'Community Review Feedback',
-      description: 'Submitted peer review after academic exchange.',
-      category: 'rating',
-      createdAt: new Date(),
-    });
-
-    if (stars === 5) {
-      const reviewee = memoryUsers.find((u) => u._id.toString() === revieweeId?.toString());
-      if (reviewee) reviewee.karmaScore = (reviewee.karmaScore || 10) + 5;
-      memoryKarmaHistory.unshift({
-        _id: crypto.randomBytes(12).toString('hex'),
-        userId: revieweeId,
-        amount: 5,
-        title: 'Excellence 5-Star Bonus',
-        description: 'Earned 5-star rating from peer for academic assistance.',
-        category: 'rating',
-        createdAt: new Date(),
-      });
-    }
 
     return rating;
   },
@@ -528,40 +413,111 @@ const StoreService = {
     return memoryRatings.filter((r) => r.revieweeId?.toString() === userId?.toString());
   },
 
-  // ── Karma Ledger & Rewards Center ─────────────────────────────────────────
-  async addKarmaEntry({ userId, amount, title, description, category = 'general' }) {
-    const entry = {
-      _id: crypto.randomBytes(12).toString('hex'),
-      userId,
-      amount,
-      title,
-      description,
-      category,
-      createdAt: new Date(),
-    };
-    memoryKarmaHistory.unshift(entry);
-    return entry;
+  // ── 1-on-1 Direct Chat Messages & Conversations ─────────────────────────
+  async upsertConversation({
+    roomId,
+    type = 'direct',
+    participants = [],
+    listingId = null,
+    listingTitle = '',
+    listingPrice = null,
+    lastMessage = null,
+  }) {
+    let conv = memoryConversations.find((c) => c.roomId === roomId);
+    const now = new Date().toISOString();
+
+    if (!conv) {
+      conv = {
+        roomId,
+        type,
+        participants: participants.filter((p) => p && (p.id || p.email)),
+        listingId,
+        listingTitle,
+        listingPrice,
+        lastMessage: lastMessage || '',
+        lastMessageAt: lastMessage ? now : now,
+        createdAt: now,
+      };
+      memoryConversations.unshift(conv);
+    } else {
+      // Merge any newly known participant info
+      participants.forEach((p) => {
+        if (!p || (!p.id && !p.email)) return;
+        const exists = conv.participants.some(
+          (ep) => (p.id && ep.id === p.id) || (p.email && ep.email === p.email)
+        );
+        if (!exists) conv.participants.push(p);
+      });
+      if (type && !conv.type) conv.type = type;
+      if (listingId && !conv.listingId) conv.listingId = listingId;
+      if (listingTitle && !conv.listingTitle) conv.listingTitle = listingTitle;
+      if (listingPrice !== null && listingPrice !== undefined && conv.listingPrice === null) {
+        conv.listingPrice = listingPrice;
+      }
+      if (lastMessage !== null && lastMessage !== undefined) {
+        conv.lastMessage = lastMessage;
+        conv.lastMessageAt = now;
+      }
+    }
+    return conv;
   },
 
-  async getKarmaHistory(userId) {
-    const userHistory = memoryKarmaHistory.filter(
-      (kh) => kh.userId?.toString() === userId?.toString()
-    );
-    // If no history yet, ensure at least onboarding bonus is returned
-    if (userHistory.length === 0) {
-      return [
-        {
-          _id: 'kh_default_' + userId,
-          userId,
-          amount: 10,
-          title: 'Campus Onboarding Bonus',
-          description: 'Initial student trust allocation for joining CampusConnect.',
-          category: 'welcome',
-          createdAt: new Date(),
-        },
-      ];
-    }
-    return userHistory;
+  async getUserConversations(userId, userEmail = '') {
+    const uid = userId ? userId.toString() : '';
+    const email = userEmail ? userEmail.toLowerCase() : '';
+    return memoryConversations
+      .filter((c) =>
+        c.participants.some(
+          (p) => (uid && p.id === uid) || (email && (p.email || '').toLowerCase() === email)
+        )
+      )
+      .sort((a, b) => new Date(b.lastMessageAt) - new Date(a.lastMessageAt));
+  },
+
+  async getDirectMessages(roomId) {
+    return memoryChatMessages
+      .filter((m) => m.roomId === roomId)
+      .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+  },
+
+  async addDirectMessage({
+    roomId,
+    listingId,
+    listingTitle,
+    listingPrice,
+    type,
+    participants = [],
+    senderId,
+    senderName,
+    senderEmail,
+    message,
+  }) {
+    const entry = {
+      id: `dm_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+      roomId,
+      listingId: listingId || null,
+      senderId: senderId ? senderId.toString() : '',
+      senderName: senderName || 'Peer Student',
+      senderEmail: senderEmail || '',
+      message: message.toString().trim(),
+      timestamp: new Date().toISOString(),
+    };
+    memoryChatMessages.push(entry);
+
+    await this.upsertConversation({
+      roomId,
+      type: type || (listingId ? 'marketplace' : 'direct'),
+      participants: [
+        ...participants,
+        { id: entry.senderId, name: entry.senderName, email: entry.senderEmail },
+      ],
+      listingId: listingId || null,
+      listingTitle: listingTitle || '',
+      listingPrice: listingPrice !== undefined ? listingPrice : null,
+      lastMessage: entry.message,
+    });
+
+    return entry;
   },
 };
 

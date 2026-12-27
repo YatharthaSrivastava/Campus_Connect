@@ -6,7 +6,6 @@ const {
   searchUsers,
   getLeaderboard,
   getMyTransactions,
-  getMyKarmaHistory,
 } = require('../controllers/userController');
 const { authenticate, requireCompleteProfile } = require('../middlewares/authMiddleware');
 
@@ -16,7 +15,6 @@ router.use(authenticate);
 router.patch('/profile', updateProfile);
 router.get('/leaderboard', getLeaderboard);
 router.get('/transactions/my', getMyTransactions);
-router.get('/karma/history', getMyKarmaHistory);
 router.get('/search', requireCompleteProfile, searchUsers);
 router.get('/:userId', getUserById);
 router.get('/:userId/profile', getUserById);

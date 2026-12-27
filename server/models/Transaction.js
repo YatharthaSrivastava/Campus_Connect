@@ -35,9 +35,10 @@ const transactionSchema = new mongoose.Schema(
       default: 0,
       max: 5,
     },
-    karmaAwarded: {
+    amount: {
       type: Number,
-      default: 15,
+      default: 0,
+      min: 0,
     },
     completedAt: {
       type: Date,

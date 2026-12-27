@@ -34,6 +34,7 @@ const initiateExchange = async (req, res) => {
       listingId: listing._id,
       buyerId: resolvedBuyerId,
       sellerId,
+      amount: listing.price ?? 0,
       otpHash,
       status: 'pending',
     });
@@ -52,8 +53,9 @@ const initiateExchange = async (req, res) => {
         transactionId: transaction._id,
         listingId: listing._id,
         listingTitle: listing.title,
-        priceOrKarma: listing.priceOrKarma,
+        price: listing.price ?? 0,
         sellerId,
+        sellerName: listing.sellerName,
         buyerId: resolvedBuyerId,
         // The OTP is revealed to the seller to show/share at meetup
         otp,
@@ -61,7 +63,7 @@ const initiateExchange = async (req, res) => {
         qrPayload,
         expiresInSeconds: 900, // 15-minute TTL
       },
-      'Exchange initiated. OTP & QR handshake generated.',
+      'Purchase initiated. OTP & QR handshake generated.',
       201
     );
   } catch (err) {
@@ -119,23 +121,17 @@ const verifyExchange = async (req, res) => {
       return sendError(res, 'Invalid verification OTP code.', 400);
     }
 
-    // Complete transaction & award Karma (+15 to both student accounts)
-    const completedTx = await StoreService.completeTransaction(
-      transactionId,
-      tx.buyerId,
-      tx.sellerId,
-      15
-    );
+    // Complete transaction
+    const completedTx = await StoreService.completeTransaction(transactionId);
 
     return sendSuccess(
       res,
       {
         transactionId: completedTx._id,
         status: 'completed',
-        karmaAwarded: 15,
         completedAt: completedTx.completedAt,
       },
-      'Handshake verified! Transfer complete and Campus Karma awarded.'
+      'Handshake verified! Purchase transfer complete.'
     );
   } catch (err) {
     console.error('verifyExchange error:', err);

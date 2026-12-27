@@ -1,7 +1,9 @@
 'use client';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { skillsAPI, studyGroupAPI } from '@/lib/apiClient';
+import { useRouter } from 'next/navigation';
+import { skillsAPI, studyGroupAPI, chatAPI } from '@/lib/apiClient';
+import { Search, Zap, Users, Sparkles, MessageSquare } from 'lucide-react';
 
 interface PeerMentor {
   _id: string;
@@ -9,7 +11,6 @@ interface PeerMentor {
   email: string;
   department: string;
   academicYear: number;
-  karmaScore: number;
   skillsOffered: string[];
   skillsNeeded: string[];
   skillLevel?: string;
@@ -18,6 +19,7 @@ interface PeerMentor {
 }
 
 export default function SkillsPage() {
+  const router = useRouter();
   const [peers, setPeers] = useState<PeerMentor[]>([]);
   const [loading, setLoading] = useState(true);
   const [subjectQuery, setSubjectQuery] = useState('');
@@ -50,6 +52,21 @@ export default function SkillsPage() {
   useEffect(() => {
     fetchPeers();
   }, [selectedLevel]);
+
+  const handleMessagePeer = async (peer: PeerMentor) => {
+    try {
+      const res = await chatAPI.createConversation({
+        peerId: peer._id,
+        peerName: peer.fullName,
+        peerEmail: peer.email,
+        type: 'direct',
+      });
+      const roomId = res.data?.data?.roomId;
+      router.push(roomId ? `/messages?room=${encodeURIComponent(roomId)}` : '/messages');
+    } catch {
+      router.push('/messages');
+    }
+  };
 
   const handleOpenBooking = (peer: PeerMentor) => {
     setBookingPeer(peer);
@@ -98,14 +115,14 @@ export default function SkillsPage() {
           href="/setup-profile"
           className="px-4 py-2.5 bg-[#E9D8A6] hover:bg-[#E9D8A6]/80 text-[#334155] text-xs font-bold rounded-2xl transition shadow-xs flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
         >
-          <span>💡</span> Offer Your Skills
+          <span>Offer Your Skills</span>
         </Link>
       </div>
 
       {/* ── Search & Filter Bar ───────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row gap-3 items-center justify-between bg-white p-4 rounded-3xl border border-gray-200 shadow-xs">
         <div className="flex-1 w-full relative">
-          <span className="absolute left-3.5 top-2.5 text-gray-400">🔍</span>
+          <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-3" />
           <input
             type="text"
             placeholder="Search skill or subject (e.g. DBMS, Python, React, DSA, Java)..."
@@ -145,7 +162,9 @@ export default function SkillsPage() {
         </div>
       ) : peers.length === 0 ? (
         <div className="text-center py-16 bg-white rounded-3xl border border-gray-200 space-y-3">
-          <span className="text-4xl">🧑‍🏫</span>
+          <div className="w-12 h-12 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto text-gray-400">
+            <Users className="w-6 h-6" />
+          </div>
           <h3 className="text-lg font-bold text-gray-700">No peer mentors matched your search</h3>
           <p className="text-xs text-gray-400">Try searching for other subjects or reset filters.</p>
           <button
@@ -180,8 +199,8 @@ export default function SkillsPage() {
                   </div>
 
                   <div className="text-right">
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#faf8f5] text-[#005F73] text-xs font-black border border-[#0A9396]/30">
-                      ⚡ {peer.karmaScore}
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#faf8f5] text-[#0A9396] text-xs font-bold border border-[#0A9396]/30">
+                      <span>✓ Verified</span>
                     </span>
                   </div>
                 </div>
@@ -230,13 +249,20 @@ export default function SkillsPage() {
                 )}
               </div>
 
-              {/* Action Button */}
-              <div className="pt-4 border-t border-gray-100 mt-2">
+              {/* Action Buttons */}
+              <div className="pt-4 border-t border-gray-100 mt-2 flex gap-2">
+                <button
+                  onClick={() => handleMessagePeer(peer)}
+                  className="px-3.5 py-2.5 bg-[#E9D8A6]/60 hover:bg-[#E9D8A6] text-[#001219] text-xs font-extrabold rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  <span>Message</span>
+                </button>
                 <button
                   onClick={() => handleOpenBooking(peer)}
-                  className="w-full py-2.5 bg-[#005F73] hover:bg-[#0A9396] text-white text-xs font-extrabold rounded-xl transition shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+                  className="flex-1 py-2.5 bg-[#005F73] hover:bg-[#0A9396] text-white text-xs font-extrabold rounded-xl transition shadow-xs flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <span>📅</span> Request Mentorship Session
+                  <span>Book Session</span>
                 </button>
               </div>
             </div>
@@ -321,11 +347,12 @@ export default function SkillsPage() {
                 </div>
 
                 <div className="p-3 bg-[#faf8f5] border border-[#0A9396]/30 rounded-xl text-xs space-y-1">
-                  <div className="font-bold text-[#005F73] flex items-center gap-1">
-                    <span>⚡</span> Peer Exchange Incentive
+                  <div className="font-bold text-[#005F73] flex items-center gap-1.5">
+                    <Zap className="w-3.5 h-3.5 text-[#EE9B00]" />
+                    <span>Peer Exchange Incentive</span>
                   </div>
                   <p className="text-gray-600 text-[11px]">
-                    After your session, complete a 1-minute peer review to award +5 Karma to your mentor!
+                    After your session, leave a quick review to help other students discover great mentors!
                   </p>
                 </div>
 

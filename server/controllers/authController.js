@@ -40,9 +40,14 @@ const verifyTokenAndDomain = async (req, res) => {
         firebaseUid: uid,
         email: verifiedEmail,
         fullName: verifiedEmail.split('@')[0].replace(/[._]/g, ' '),
-        department: 'Computer Science',
-        collegeName: 'Pranveer Singh Institute of Technology (PSIT), Kanpur',
-        karmaScore: 10,
+        department: '',
+        collegeName: '',
+        collegeId: '',
+        academicYear: null,
+        section: '',
+        skillsOffered: [],
+        skillsNeeded: [],
+        isProfileComplete: false,
         isVerified: true,
       });
     }
@@ -64,7 +69,6 @@ const verifyTokenAndDomain = async (req, res) => {
           fullName: user.fullName,
           collegeName: user.collegeName,
           department: user.department,
-          karmaScore: user.karmaScore || 10,
           isVerified: user.isVerified,
         },
       },
@@ -90,14 +94,14 @@ const getSession = async (req, res) => {
       id: user._id,
       email: user.email,
       fullName: user.fullName,
-      collegeName: user.collegeName || 'Pranveer Singh Institute of Technology (PSIT), Kanpur',
-      department: user.department,
-      collegeId: user.collegeId,
-      academicYear: user.academicYear,
-      section: user.section,
-      bio: user.bio,
-      karmaScore: user.karmaScore || 10,
+      collegeName: user.collegeName || '',
+      department: user.department || '',
+      collegeId: user.collegeId || '',
+      academicYear: user.academicYear || null,
+      section: user.section || '',
+      bio: user.bio || '',
       isVerified: user.isVerified,
+      isProfileComplete: Boolean(user.isProfileComplete),
       skillsOffered: user.skillsOffered || [],
       skillsNeeded: user.skillsNeeded || [],
     });
@@ -114,13 +118,12 @@ const sanitizeUser = (u) => {
     _id: idStr,
     email: u.email,
     fullName: u.fullName,
-    collegeName: u.collegeName || 'Pranveer Singh Institute of Technology (PSIT), Kanpur',
-    department: u.department || 'Computer Science',
+    collegeName: u.collegeName || '',
+    department: u.department || '',
     collegeId: u.collegeId || '',
-    academicYear: u.academicYear || 1,
+    academicYear: u.academicYear || null,
     section: u.section || '',
     bio: u.bio || '',
-    karmaScore: u.karmaScore || 10,
     isVerified: u.isVerified !== undefined ? u.isVerified : true,
     isProfileComplete: Boolean(u.isProfileComplete),
     skillsOffered: u.skillsOffered || [],
@@ -157,14 +160,19 @@ const register = async (req, res) => {
         if (updated) user = updated;
       }
     } else {
-      // Create new user
+      // Create new user with NO auto-filled academic details
       user = await StoreService.createUser({
         firebaseUid: `uid_${Date.now()}`,
         email: cleanEmail,
         fullName: (fullName && fullName.trim()) || cleanEmail.split('@')[0],
-        collegeName: (collegeName && collegeName.trim()) || 'Pranveer Singh Institute of Technology (PSIT), Kanpur',
-        department: (department && department.trim()) || 'Computer Science',
-        karmaScore: 10,
+        collegeName: (collegeName && collegeName.trim()) || '',
+        department: (department && department.trim()) || '',
+        collegeId: '',
+        academicYear: null,
+        section: '',
+        bio: '',
+        skillsOffered: [],
+        skillsNeeded: [],
         isVerified: true,
         isProfileComplete: false,
       });
@@ -201,14 +209,19 @@ const login = async (req, res) => {
     let user = await StoreService.findUserByEmail(cleanEmail);
 
     if (!user) {
-      // Auto-provision user on login with normal email
+      // Auto-provision user on login with blank academic details
       user = await StoreService.createUser({
         firebaseUid: `uid_${Date.now()}`,
         email: cleanEmail,
         fullName: cleanEmail.split('@')[0].replace(/[._]/g, ' '),
-        department: 'Computer Science',
-        collegeName: 'Pranveer Singh Institute of Technology (PSIT), Kanpur',
-        karmaScore: 10,
+        department: '',
+        collegeName: '',
+        collegeId: '',
+        academicYear: null,
+        section: '',
+        bio: '',
+        skillsOffered: [],
+        skillsNeeded: [],
         isVerified: true,
         isProfileComplete: false,
       });

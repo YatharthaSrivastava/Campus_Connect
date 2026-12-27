@@ -3,6 +3,19 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { userAPI, ratingsAPI } from '@/lib/apiClient';
+import {
+  GraduationCap,
+  ShieldCheck,
+  Lightbulb,
+  Star,
+  Award,
+  BookOpen,
+  Edit3,
+  Package,
+  Lock,
+  CheckCircle2,
+  Zap,
+} from 'lucide-react';
 
 interface TransactionItem {
   _id: string;
@@ -57,28 +70,28 @@ export default function ProfilePage() {
   const badges = [
     {
       name: 'PSIT Verified Student',
-      icon: '🎓',
+      icon: GraduationCap,
       desc: 'Officially authenticated student member of PSIT Kanpur.',
       unlocked: true,
       color: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     },
     {
       name: 'Handshake Pioneer',
-      icon: '🤝',
+      icon: ShieldCheck,
       desc: 'Completed verified cryptographic handshakes.',
-      unlocked: transactions.length > 0 || (user?.karmaScore ?? 0) >= 20,
+      unlocked: transactions.length > 0,
       color: 'bg-blue-50 text-blue-700 border-blue-200',
     },
     {
       name: 'Campus Mentor',
-      icon: '💡',
+      icon: Lightbulb,
       desc: 'Shared academic skills with peer students.',
       unlocked: (user?.skillsOffered?.length ?? 0) > 0,
       color: 'bg-amber-50 text-amber-700 border-amber-200',
     },
     {
       name: 'Five-Star Scholar',
-      icon: '⭐',
+      icon: Star,
       desc: 'Maintained a 4.5+ average rating from peers.',
       unlocked: avgRating >= 4.5,
       color: 'bg-purple-50 text-purple-700 border-purple-200',
@@ -104,7 +117,9 @@ export default function ProfilePage() {
                 </span>
               </div>
               <p className="text-xs text-gray-500 mt-0.5">
-                {user?.email} · {user?.department || 'Computer Science'} · Year {user?.academicYear || 3}
+                {user?.email}
+                {user?.department ? ` · ${user.department}` : ''}
+                {user?.academicYear ? ` · Year ${user.academicYear}` : ''}
                 {user?.section ? ` · Sec ${user.section}` : ''}
               </p>
               {user?.collegeId && (
@@ -115,19 +130,14 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          {/* Quick Actions & Karma Balance */}
+          {/* Quick Actions */}
           <div className="flex items-center gap-3">
-            <div className="bg-[#faf8f5] border-2 border-[#0A9396] rounded-2xl px-5 py-3 text-center shadow-xs">
-              <span className="text-[11px] font-bold text-gray-500 uppercase block">Reputation</span>
-              <span className="text-2xl font-black text-[#005F73]">⚡ {user?.karmaScore ?? 10}</span>
-              <span className="text-[10px] text-[#0A9396] font-bold block">Karma Tokens</span>
-            </div>
-
             <Link
               href="/setup-profile"
               className="px-4 py-3 bg-[#005F73] hover:bg-[#0A9396] text-white text-xs font-bold rounded-2xl transition shadow-xs flex items-center gap-1.5 cursor-pointer"
             >
-              <span>✏️</span> Edit Profile
+              <Edit3 className="w-3.5 h-3.5" />
+              <span>Edit Profile</span>
             </Link>
           </div>
         </div>
@@ -181,7 +191,8 @@ export default function ProfilePage() {
           <div className="bg-white rounded-3xl p-6 border border-gray-200 shadow-xs space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="font-extrabold text-[#005F73] text-base flex items-center gap-2">
-                <span>💡</span> Skills You Can Offer / Teach
+                <Lightbulb className="w-4 h-4 text-[#EE9B00]" />
+                <span>Skills You Can Offer / Teach</span>
               </h2>
               <Link href="/setup-profile" className="text-xs text-[#0A9396] font-bold hover:underline">
                 Manage
@@ -212,7 +223,8 @@ export default function ProfilePage() {
           <div className="bg-white rounded-3xl p-6 border border-gray-200 shadow-xs space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="font-extrabold text-[#0A9396] text-base flex items-center gap-2">
-                <span>📚</span> Skills You Want to Learn
+                <BookOpen className="w-4 h-4 text-[#0A9396]" />
+                <span>Skills You Want to Learn</span>
               </h2>
               <Link href="/setup-profile" className="text-xs text-[#0A9396] font-bold hover:underline">
                 Manage
@@ -242,24 +254,40 @@ export default function ProfilePage() {
           {/* Badges Grid (Full width) */}
           <div className="md:col-span-2 bg-white rounded-3xl p-6 border border-gray-200 shadow-xs space-y-4">
             <h2 className="font-extrabold text-[#005F73] text-base flex items-center gap-2">
-              <span>🏆</span> Campus Badges & Trust Accreditations
+              <Award className="w-5 h-5 text-[#005F73]" />
+              <span>Campus Badges & Trust Accreditations</span>
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {badges.map((b) => (
-                <div
-                  key={b.name}
-                  className={`p-4 rounded-2xl border transition ${
-                    b.unlocked ? b.color : 'bg-gray-50 border-gray-200 opacity-50'
-                  }`}
-                >
-                  <div className="text-2xl mb-1">{b.icon}</div>
-                  <h3 className="font-bold text-xs">{b.name}</h3>
-                  <p className="text-[11px] text-gray-600 mt-1 leading-relaxed">{b.desc}</p>
-                  <span className="inline-block mt-2 text-[10px] font-extrabold uppercase">
-                    {b.unlocked ? '✓ Unlocked' : '🔒 Locked'}
-                  </span>
-                </div>
-              ))}
+              {badges.map((b) => {
+                const Icon = b.icon;
+                return (
+                  <div
+                    key={b.name}
+                    className={`p-4 rounded-2xl border transition ${
+                      b.unlocked ? b.color : 'bg-gray-50 border-gray-200 opacity-50'
+                    }`}
+                  >
+                    <div className="mb-2">
+                      <Icon className="w-6 h-6" />
+                    </div>
+                    <h3 className="font-bold text-xs">{b.name}</h3>
+                    <p className="text-[11px] text-gray-600 mt-1 leading-relaxed">{b.desc}</p>
+                    <span className="inline-flex items-center gap-1 mt-2 text-[10px] font-extrabold uppercase">
+                      {b.unlocked ? (
+                        <>
+                          <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                          <span>Unlocked</span>
+                        </>
+                      ) : (
+                        <>
+                          <Lock className="w-3 h-3 text-gray-400" />
+                          <span>Locked</span>
+                        </>
+                      )}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -269,8 +297,9 @@ export default function ProfilePage() {
       {activeTab === 'history' && (
         <div className="bg-white rounded-3xl p-6 border border-gray-200 shadow-xs space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-gray-100">
-            <h2 className="font-extrabold text-[#005F73] text-base">
-              🤝 Verified Handshake History
+            <h2 className="font-extrabold text-[#005F73] text-base flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-[#005F73]" />
+              <span>Verified Handshake History</span>
             </h2>
             <span className="text-xs text-gray-400">Total: {transactions.length} transfers</span>
           </div>
@@ -279,7 +308,9 @@ export default function ProfilePage() {
             <div className="py-12 text-center text-sm text-gray-400">Loading history...</div>
           ) : transactions.length === 0 ? (
             <div className="py-12 text-center space-y-2">
-              <span className="text-3xl">📦</span>
+              <div className="w-12 h-12 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto text-gray-400">
+                <Package className="w-6 h-6" />
+              </div>
               <p className="text-sm font-bold text-gray-600">No completed transactions yet</p>
               <p className="text-xs text-gray-400">
                 Browse the marketplace or match with a peer to complete your first physical transfer!
@@ -310,7 +341,7 @@ export default function ProfilePage() {
                     </span>
                   </div>
                   <div className="text-right">
-                    <span className="text-xs font-bold text-[#005F73]">+15 Karma Earned</span>
+                    <span className="text-xs font-bold text-[#0A9396]">Completed</span>
                   </div>
                 </div>
               ))}
@@ -324,22 +355,25 @@ export default function ProfilePage() {
         <div className="bg-white rounded-3xl p-6 border border-gray-200 shadow-xs space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-gray-100">
             <div>
-              <h2 className="font-extrabold text-[#005F73] text-base">
-                ⭐ Peer Feedback & Reviews
+              <h2 className="font-extrabold text-[#005F73] text-base flex items-center gap-2">
+                <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
+                <span>Peer Feedback & Reviews</span>
               </h2>
               <span className="text-xs text-gray-500">
                 Average Rating:{' '}
-                <strong className="text-amber-500 font-extrabold">★ {avgRating}</strong> ({reviews.length} reviews)
+                <strong className="text-amber-500 font-extrabold">{avgRating} / 5</strong> ({reviews.length} reviews)
               </span>
             </div>
           </div>
 
           {reviews.length === 0 ? (
             <div className="py-12 text-center space-y-2">
-              <span className="text-3xl">⭐</span>
+              <div className="w-12 h-12 bg-amber-50 rounded-2xl flex items-center justify-center mx-auto text-amber-500">
+                <Star className="w-6 h-6 fill-amber-500" />
+              </div>
               <p className="text-sm font-bold text-gray-600">No reviews received yet</p>
               <p className="text-xs text-gray-400">
-                Complete exchanges or mentor a peer to earn 5-star ratings and karma bonuses!
+                Complete purchases or mentor a peer to receive 5-star ratings and reviews!
               </p>
             </div>
           ) : (
@@ -348,9 +382,9 @@ export default function ProfilePage() {
                 <div key={r._id} className="p-4 bg-gray-50 rounded-2xl border border-gray-200 space-y-1">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-[#005F73]">{r.reviewerName}</span>
-                    <div className="flex text-amber-400 text-sm">
+                    <div className="flex text-amber-400 text-sm gap-0.5">
                       {Array.from({ length: r.stars }).map((_, i) => (
-                        <span key={i}>★</span>
+                        <Star key={i} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                       ))}
                     </div>
                   </div>

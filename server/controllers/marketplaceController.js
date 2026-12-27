@@ -30,6 +30,11 @@ const createListing = async (req, res) => {
       return sendError(res, 'Missing required parameters: title is required', 400);
     }
 
+    const numericPrice = Number(price);
+    if (price === undefined || price === null || price === '' || Number.isNaN(numericPrice) || numericPrice < 0) {
+      return sendError(res, 'Please enter a valid price amount (0 or greater).', 400);
+    }
+
     const resolvedCategory = category || (type === 'gear' ? 'tool' : 'textbook');
     const validCategories = ['textbook', 'lab_coat', 'tool', 'electronics'];
     if (!validCategories.includes(resolvedCategory)) {
@@ -48,9 +53,9 @@ const createListing = async (req, res) => {
       sellerName: seller.fullName || 'Verified Student',
       sellerEmail: seller.email,
       title: title.trim(),
-      description: description || `Pre-owned ${title} available for campus exchange.`,
+      description: description || `Pre-owned ${title} available for campus purchase.`,
       category: resolvedCategory,
-      priceOrKarma: Number(price) || 0,
+      price: numericPrice,
       condition: condition || 'Good',
       conditionNotes: conditionNotes ? conditionNotes.trim() : '',
       collegeName: finalCollege,
@@ -58,19 +63,7 @@ const createListing = async (req, res) => {
       images: Array.isArray(images) ? images : images ? [images] : [],
     });
 
-    // Reward seller with +5 Karma for contributing academic gear to the campus network!
-    await StoreService.addKarmaEntry({
-      userId: seller._id,
-      amount: 5,
-      title: 'Academic Item Listed',
-      description: `Listed "${title}" on the campus marketplace.`,
-      category: 'listing',
-    });
-    if (seller.karmaScore !== undefined) {
-      seller.karmaScore = (seller.karmaScore || 10) + 5;
-    }
-
-    return sendSuccess(res, newListing, 'Listing created successfully! +5 Karma awarded.', 201);
+    return sendSuccess(res, newListing, 'Listing created successfully!', 201);
   } catch (err) {
     console.error('createListing error:', err);
     return sendError(res, 'Failed to create marketplace listing', 500);

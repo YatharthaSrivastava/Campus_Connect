@@ -112,8 +112,6 @@ export const userAPI = {
 
   getMyTransactions: () => apiClient.get('/users/transactions/my'),
 
-  getKarmaHistory: () => apiClient.get('/users/karma/history'),
-
   getUserById: (userId: string) => apiClient.get(`/users/${userId}`),
 };
 
@@ -127,6 +125,33 @@ export const ratingsAPI = {
   }) => apiClient.post('/ratings', data),
 
   getUserRatings: (userId: string) => apiClient.get(`/ratings/user/${userId}`),
+};
+
+// ── 1-on-1 Buyer/Seller & Mentor/Peer Direct Chat ────────────────────────────
+export const chatAPI = {
+  getConversations: () => apiClient.get('/chat/conversations'),
+  createConversation: (data: {
+    roomId?: string;
+    peerId?: string;
+    peerName?: string;
+    peerEmail?: string;
+    type?: 'marketplace' | 'direct';
+    listingId?: string | null;
+    listingTitle?: string;
+    listingPrice?: number | null;
+  }) => apiClient.post('/chat/conversations', data),
+  getMessages: (roomId: string) => apiClient.get(`/chat/${encodeURIComponent(roomId)}`),
+  sendMessage: (
+    roomId: string,
+    data: {
+      message: string;
+      listingId?: string | null;
+      listingTitle?: string;
+      listingPrice?: number | null;
+      type?: 'marketplace' | 'direct';
+      participants?: Array<{ id?: string; name?: string; email?: string }>;
+    }
+  ) => apiClient.post(`/chat/${encodeURIComponent(roomId)}`, data),
 };
 
 export default apiClient;

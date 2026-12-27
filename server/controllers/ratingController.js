@@ -35,7 +35,7 @@ const createRating = async (req, res) => {
     return sendSuccess(
       res,
       rating,
-      `Rating submitted! You earned +5 Karma for contributing feedback.`,
+      'Thank you! Your peer rating has been submitted.',
       201
     );
   } catch (err) {

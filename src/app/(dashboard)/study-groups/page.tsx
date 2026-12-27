@@ -44,7 +44,7 @@ export default function StudyGroupsPage() {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const campusHotspots = [
+  const campusLocations = [
     'Library Pod 3 (Quiet Study Zone)',
     'CS Lab 2 (Terminal Room)',
     'Central Courtyard Gazebo',
@@ -219,12 +219,12 @@ export default function StudyGroupsPage() {
                     <h3 className="font-bold text-[#005F73] text-sm mt-1">{g.subject}</h3>
 
                     <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
-                      <span>📍</span> {g.location}
+                      <span>Pin</span> {g.location}
                     </p>
 
                     <div className="mt-2 pt-2 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-400">
                       <span>Host: {g.creatorName}</span>
-                      <span>👥 {g.attendeeList?.length || 1} joined</span>
+                      <span>{g.attendeeList?.length || 1} joined</span>
                     </div>
                   </div>
                 );
@@ -249,12 +249,12 @@ export default function StudyGroupsPage() {
                     </span>
                   </div>
                   <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
-                    <span>📍 Meetup Spot:</span> <strong>{activeRoom.location}</strong>
+                    <span>Meetup Spot:</span> <strong>{activeRoom.location}</strong>
                   </p>
                 </div>
 
                 <span className="text-xs font-bold text-gray-500 bg-white border border-gray-200 px-3 py-1.5 rounded-full">
-                  ⚡ Socket.io Sandboxed
+                        Socket.io Sandboxed
                 </span>
               </div>
 
@@ -272,7 +272,7 @@ export default function StudyGroupsPage() {
                     >
                       {isBot ? (
                         <div className="p-2.5 bg-[#faf8f5] border border-[#0A9396]/30 rounded-xl text-xs text-center text-[#334155] max-w-md">
-                          🤖 {m.message}
+                          Bot {m.message}
                         </div>
                       ) : (
                         <div className="max-w-[75%] space-y-1">
@@ -366,14 +366,14 @@ export default function StudyGroupsPage() {
 
               <div>
                 <label className="block text-xs font-bold text-[#334155] mb-1">
-                  Campus Location / Hotspot *
+                  Campus Location *
                 </label>
                 <select
                   value={newLocation}
                   onChange={(e) => setNewLocation(e.target.value)}
                   className="w-full px-3 py-2 border rounded-xl text-sm outline-none focus:border-[#005F73] bg-white"
                 >
-                  {campusHotspots.map((h) => (
+                  {campusLocations.map((h) => (
                     <option key={h} value={h}>{h}</option>
                   ))}
                 </select>

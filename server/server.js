@@ -19,6 +19,7 @@ const skillsRoutes = require('./routes/skillsRoutes');
 const studyGroupRoutes = require('./routes/studyGroupRoutes');
 const exchangeRoutes = require('./routes/exchangeRoutes');
 const ratingRoutes = require('./routes/ratingRoutes');
+const chatRoutes = require('./routes/chatRoutes');
 
 // ── Initialize ─────────────────────────────────────────────────────────────
 const app = express();
@@ -82,6 +83,7 @@ app.use('/api/v1/skills', skillsRoutes);
 app.use('/api/v1/study-groups', studyGroupRoutes);
 app.use('/api/v1/exchange', exchangeRoutes);
 app.use('/api/v1/ratings', ratingRoutes);
+app.use('/api/v1/chat', chatRoutes);
 
 // ── 404 Handler ─────────────────────────────────────────────────────────────
 app.use((req, res) => {

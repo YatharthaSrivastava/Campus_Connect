@@ -11,11 +11,11 @@ export const getSocket = (): Socket => {
     });
 
     socket.on('connect', () => {
-      console.log('⚡ Connected to CampusConnect WebSocket server:', socket?.id);
+      console.log('[WebSocket] Connected to CampusConnect server:', socket?.id);
     });
 
     socket.on('disconnect', () => {
-      console.log('🔌 Disconnected from WebSocket');
+      console.log('[WebSocket] Disconnected');
     });
   }
   return socket;

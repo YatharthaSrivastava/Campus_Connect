@@ -21,12 +21,13 @@ import {
   MapPin,
   ExternalLink,
   Info,
+  Star,
 } from 'lucide-react';
 
 interface ActiveTransaction {
   transactionId: string;
   listingTitle: string;
-  priceOrKarma: number;
+  price: number;
   otp: string;
   qrPayload: string;
   sellerId?: string;
@@ -100,7 +101,7 @@ export default function HandshakePage() {
       setActiveTx({
         transactionId: 'TX-SEC-2026-9812',
         listingTitle: 'Database System Concepts (Korth) 7th Edition',
-        priceOrKarma: 350,
+        price: 350,
         otp: '482910',
         qrPayload: 'CAMPUSCONNECT_SECURE_HANDSHAKE_TX_PSIT_DEMO_01',
         sellerId: '64f1a2b3c4d5e6f7a8b9c002',
@@ -190,7 +191,7 @@ export default function HandshakePage() {
       if (res.data?.success) {
         setIsSuccess(true);
         setStatusMessage(
-          'Cryptographic handshake verified! TimingSafeEqual authenticated. +15 Campus Karma credited to both parties.'
+          'Cryptographic handshake verified! TimingSafeEqual authenticated. Purchase complete.'
         );
         await refreshUser();
 
@@ -267,7 +268,7 @@ export default function HandshakePage() {
       });
 
       setRatingSubmitted(true);
-      setRatingSuccessMsg(res.data?.message || 'Rating recorded! +5 Bonus Karma credited.');
+      setRatingSuccessMsg(res.data?.message || 'Thank you! Your peer rating has been recorded.');
       await refreshUser();
     } catch (err: unknown) {
       const msg =
@@ -346,7 +347,7 @@ export default function HandshakePage() {
               Settlement Value
             </span>
             <span className="text-2xl font-black text-[#005F73]">
-              ₹{activeTx?.priceOrKarma || 0}
+              ₹{activeTx?.price || 0}
             </span>
           </div>
         </div>
@@ -414,10 +415,10 @@ export default function HandshakePage() {
               </h2>
               <p className="text-xs sm:text-sm text-gray-600 max-w-md mx-auto">{statusMessage}</p>
 
-              {/* Karma Transfer Badge */}
+              {/* Purchase Confirmed Badge */}
               <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#E9D8A6] to-[#faf8f5] text-[#005F73] font-black text-sm border border-[#0A9396]/30 shadow-xs">
                 <Sparkles className="w-4 h-4 text-[#BB3E03]" />
-                <span>+15 Campus Karma Credited to Both Accounts!</span>
+                <span>Purchase Verified · ₹{activeTx?.price || 0}</span>
               </div>
             </div>
 
@@ -447,7 +448,7 @@ export default function HandshakePage() {
               >
                 <div className="text-center space-y-1">
                   <h3 className="text-base font-extrabold text-[#005F73]">
-                    Rate Your Peer & Earn +5 Bonus Karma 🌟
+                    Rate Your Peer
                   </h3>
                   <p className="text-xs text-gray-600">
                     How was the handoff? Your feedback keeps the campus community trusted.
@@ -461,11 +462,15 @@ export default function HandshakePage() {
                       key={star}
                       type="button"
                       onClick={() => setRatingStars(star)}
-                      className={`text-3xl transition transform hover:scale-125 cursor-pointer ${
-                        star <= ratingStars ? 'text-amber-400' : 'text-gray-300'
-                      }`}
+                      className="p-1 transition transform hover:scale-125 cursor-pointer"
                     >
-                      ★
+                      <Star
+                        className={`w-7 h-7 ${
+                          star <= ratingStars
+                            ? 'text-amber-400 fill-amber-400'
+                            : 'text-gray-300'
+                        }`}
+                      />
                     </button>
                   ))}
                 </div>
@@ -512,15 +517,15 @@ export default function HandshakePage() {
                   disabled={ratingLoading}
                   className="w-full py-3 bg-[#005F73] hover:bg-[#0A9396] text-white font-bold text-xs rounded-xl transition shadow-xs cursor-pointer disabled:opacity-50"
                 >
-                  {ratingLoading ? 'Submitting Review...' : 'Submit Rating & Claim +5 Bonus Karma →'}
+                  {ratingLoading ? 'Submitting Review...' : 'Submit Rating →'}
                 </button>
               </form>
             ) : (
               <div className="p-5 bg-emerald-50 border border-emerald-200 rounded-2xl text-center space-y-2">
-                <span className="text-3xl">🎉</span>
+                <span className="text-3xl">Congrats!</span>
                 <p className="text-sm font-bold text-emerald-800">{ratingSuccessMsg}</p>
                 <span className="text-xs text-gray-600 block">
-                  Total +20 Campus Karma credited during this exchange session!
+                  Your review helps keep the campus marketplace trustworthy.
                 </span>
               </div>
             )}
@@ -622,7 +627,7 @@ export default function HandshakePage() {
                   ) : (
                     <>
                       <ShieldCheck className="w-4 h-4" />
-                      <span>Verify Meetup & Claim Gear (₹{activeTx?.priceOrKarma})</span>
+                      <span>Verify Meetup & Confirm Purchase (₹{activeTx?.price || 0})</span>
                     </>
                   )}
                 </button>
@@ -689,7 +694,7 @@ export default function HandshakePage() {
                 </button>
 
                 <div className="p-3 bg-white/80 rounded-xl text-left text-[11px] text-gray-600 space-y-1">
-                  <p className="font-bold text-[#005F73]">📌 Seller Protection Notice:</p>
+                  <p className="font-bold text-[#005F73]">Seller Protection Notice:</p>
                   <p>
                     Do not hand over the gear until you see the green confirmation checkmark on this screen.
                   </p>
@@ -712,7 +717,7 @@ export default function HandshakePage() {
           </li>
           <li>Never transmit the 6-digit code via phone chat or WhatsApp prior to inspecting the physical gear.</li>
           <li>
-            Both buyer and seller automatically receive <strong>+15 Campus Karma</strong> and rating rights upon cryptographic seal verification.
+            Both buyer and seller receive a verified digital receipt upon cryptographic seal confirmation.
           </li>
         </ul>
       </div>

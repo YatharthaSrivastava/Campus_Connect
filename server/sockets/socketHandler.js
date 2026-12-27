@@ -26,6 +26,68 @@ const initSocketHandlers = (io) => {
     });
 
     /**
+     * Event: join_direct_chat
+     * 1-on-1 Buyer <-> Seller chat room for a marketplace item
+     */
+    socket.on('join_direct_chat', (data) => {
+      const roomId = data?.roomId;
+      if (!roomId) return;
+      socket.join(roomId);
+      socket.emit('direct_chat_joined', { roomId, status: 'success' });
+    });
+
+    /**
+     * Event: send_direct_message
+     * Real-time persisted 1-on-1 message between buyer and seller
+     */
+    socket.on('send_direct_message', async (payload) => {
+      const {
+        roomId,
+        listingId,
+        listingTitle,
+        listingPrice,
+        type,
+        participants = [],
+        message,
+        senderId,
+        senderName,
+        senderEmail,
+      } = payload || {};
+      const now = Date.now();
+
+      // Throttling check: max 30 messages/minute
+      let timestamps = messageTracker.get(socket.id) || [];
+      timestamps = timestamps.filter((t) => now - t < 60000);
+      if (timestamps.length >= 30) {
+        socket.emit('error', { message: 'Chat rate limit reached (max 30 msgs/min).' });
+        return;
+      }
+      timestamps.push(now);
+      messageTracker.set(socket.id, timestamps);
+
+      if (!roomId || !message || !message.toString().trim()) return;
+
+      try {
+        const saved = await StoreService.addDirectMessage({
+          roomId,
+          listingId,
+          listingTitle,
+          listingPrice,
+          type,
+          participants,
+          senderId,
+          senderName: senderName || 'Peer Student',
+          senderEmail: senderEmail || '',
+          message: message.toString().trim(),
+        });
+        io.to(roomId).emit('receive_direct_message', saved);
+      } catch (err) {
+        console.error('Direct message error:', err);
+        socket.emit('error', { message: 'Failed to deliver message.' });
+      }
+    });
+
+    /**
      * Event: study_room_message
      * Instant peer study chat with 30 msgs/minute throttling
      */
@@ -100,19 +162,13 @@ const initSocketHandlers = (io) => {
         }
 
         // Complete transaction atomically
-        const completed = await StoreService.completeTransaction(
-          transactionId,
-          tx.buyerId,
-          tx.sellerId,
-          15
-        );
+        const completed = await StoreService.completeTransaction(transactionId);
 
         const resultPayload = {
           status: 'verified',
           transactionId,
           completedAt: completed.completedAt,
-          karmaAwarded: 15,
-          message: 'Physical handshake verified! +15 Campus Karma awarded.',
+          message: 'Physical handshake verified! Purchase completed.',
         };
 
         // Notify caller and broadcast to transaction room

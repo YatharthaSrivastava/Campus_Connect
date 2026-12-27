@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { COLLEGES } from '@/lib/colleges';
+import { GraduationCap, AlertCircle, Check, Lock, X } from 'lucide-react';
 
 interface AuthModalProps {
   defaultTab: 'login' | 'signup';
@@ -76,8 +77,8 @@ export default function AuthModal({ defaultTab, onClose }: AuthModalProps) {
     setSignupLoading(true);
     try {
       await register(signupEmail.trim(), signupName.trim(), finalCollegeName);
-      // Push BEFORE closing modal to avoid triggering the page-level dashboard redirect
-      router.push('/setup-profile');
+      // Push to dashboard where the profile details popup immediately prompts the user
+      router.push('/dashboard');
       onClose();
     } catch (err: unknown) {
       const msg =
@@ -104,9 +105,11 @@ export default function AuthModal({ defaultTab, onClose }: AuthModalProps) {
             className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white text-sm font-bold transition cursor-pointer"
             aria-label="Close"
           >
-            ✕
+            <X className="w-4 h-4" />
           </button>
-          <div className="text-3xl mb-1">🎓</div>
+          <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center mx-auto mb-2 text-white border border-white/20">
+            <GraduationCap className="w-5 h-5" />
+          </div>
           <h2 className="text-xl font-extrabold tracking-tight">CampusConnect</h2>
           <p className="text-[#94D2BD] text-xs mt-0.5">Verified Peer Exchange for All Colleges</p>
 
@@ -149,13 +152,15 @@ export default function AuthModal({ defaultTab, onClose }: AuthModalProps) {
                   className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm outline-none focus:border-[#0A9396] focus:ring-2 focus:ring-[#0A9396]/20 transition bg-gray-50/70"
                 />
                 <p className="text-[11px] text-[#0A9396] mt-1 font-semibold flex items-center gap-1">
-                  <span>✓</span> Use any personal email (Gmail, Yahoo, Outlook) or college email
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Use any personal email (Gmail, Yahoo, Outlook) or college email</span>
                 </p>
               </div>
 
               {loginError && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-[#BB3E03] font-semibold">
-                  ⚠️ {loginError}
+                <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-[#BB3E03] font-semibold flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{loginError}</span>
                 </div>
               )}
 
@@ -190,7 +195,7 @@ export default function AuthModal({ defaultTab, onClose }: AuthModalProps) {
               {/* Step 1: College Selection FIRST */}
               <div className="p-3.5 bg-[#E9D8A6]/25 border border-[#0A9396]/30 rounded-2xl space-y-2">
                 <label className="block text-xs font-black text-[#005F73] uppercase tracking-wider">
-                  🏫 1. Select Your College / University First *
+                  1. Select Your College / University First *
                 </label>
                 <select
                   value={signupCollege}
@@ -203,7 +208,7 @@ export default function AuthModal({ defaultTab, onClose }: AuthModalProps) {
                       {c.name} ({c.city})
                     </option>
                   ))}
-                  <option value="other">➕ Other / Not Listed (Type Custom)</option>
+                  <option value="other">Other / Not Listed (Type Custom)</option>
                 </select>
 
                 {signupCollege === 'other' && (
@@ -247,13 +252,15 @@ export default function AuthModal({ defaultTab, onClose }: AuthModalProps) {
                   className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm outline-none focus:border-[#0A9396] focus:ring-2 focus:ring-[#0A9396]/20 transition bg-gray-50/70"
                 />
                 <p className="text-[11px] text-[#0A9396] mt-1 font-semibold flex items-center gap-1">
-                  <span>✓</span> Any personal or institutional email accepted
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Any personal or institutional email accepted</span>
                 </p>
               </div>
 
               {signupError && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-[#BB3E03] font-semibold">
-                  ⚠️ {signupError}
+                <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-[#BB3E03] font-semibold flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{signupError}</span>
                 </div>
               )}
 
@@ -287,8 +294,9 @@ export default function AuthModal({ defaultTab, onClose }: AuthModalProps) {
 
           {/* Trust footer */}
           <div className="mt-5 pt-4 border-t border-gray-100 text-center">
-            <p className="text-[11px] text-gray-400">
-              🔒 Zero-Trust Engine · Multi-Campus Network · Real-Time Exchange
+            <p className="text-[11px] text-gray-400 flex items-center justify-center gap-1.5">
+              <Lock className="w-3.5 h-3.5 text-[#0A9396]" />
+              <span>Zero-Trust Engine · Multi-Campus Network · Real-Time Exchange</span>
             </p>
           </div>
         </div>

@@ -32,7 +32,7 @@ const listingSchema = new mongoose.Schema(
       enum: ['textbook', 'lab_coat', 'tool', 'electronics'],
       index: true,
     },
-    priceOrKarma: {
+    price: {
       type: Number,
       required: true,
       min: 0,

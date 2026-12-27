@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { COLLEGES } from '@/lib/colleges';
+import { GraduationCap, AlertCircle, Check } from 'lucide-react';
 
 export default function RegisterPage() {
   const [collegeName, setCollegeName] = useState(COLLEGES[0].name);
@@ -28,7 +29,7 @@ export default function RegisterPage() {
     setIsLoading(true);
     try {
       await register(email.trim(), fullName.trim(), finalCollege);
-      router.push('/setup-profile');
+      router.push('/dashboard');
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
@@ -43,15 +44,16 @@ export default function RegisterPage() {
     <div className="bg-white rounded-3xl shadow-xl p-8 border border-gray-100">
       <div className="text-center mb-6">
         <div className="w-12 h-12 bg-[#005F73] rounded-2xl flex items-center justify-center text-white text-xl mx-auto mb-3 shadow-sm">
-          🎓
+          <GraduationCap className="w-6 h-6" />
         </div>
         <h1 className="text-2xl font-extrabold text-[#005F73]">Create your account</h1>
         <p className="text-sm text-gray-500 mt-1">Join the verified inter-campus peer network</p>
       </div>
 
       {error && (
-        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-[#BB3E03] font-semibold">
-          ⚠️ {error}
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-[#BB3E03] font-semibold flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
         </div>
       )}
 
@@ -59,7 +61,7 @@ export default function RegisterPage() {
         {/* Step 1: College Selection First */}
         <div className="p-3.5 bg-[#E9D8A6]/25 border border-[#0A9396]/30 rounded-2xl space-y-2">
           <label className="block text-xs font-black text-[#005F73] uppercase tracking-wider">
-            🏫 1. Select Your College / University First *
+            1. Select Your College / University First *
           </label>
           <select
             value={collegeName}
@@ -72,7 +74,7 @@ export default function RegisterPage() {
                 {c.name} ({c.city})
               </option>
             ))}
-            <option value="other">➕ Other / Not Listed (Type Custom)</option>
+            <option value="other">Other / Not Listed (Type Custom)</option>
           </select>
 
           {collegeName === 'other' && (
@@ -112,7 +114,8 @@ export default function RegisterPage() {
             className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm outline-none focus:border-[#0A9396] focus:ring-2 focus:ring-[#0A9396]/20 transition bg-gray-50/70"
           />
           <p className="text-[11px] text-[#0A9396] mt-1 font-semibold flex items-center gap-1">
-            <span>✓</span> Any personal (Gmail, Yahoo, Outlook) or college email accepted
+            <Check className="w-3.5 h-3.5" />
+            <span>Any personal (Gmail, Yahoo, Outlook) or college email accepted</span>
           </p>
         </div>
 

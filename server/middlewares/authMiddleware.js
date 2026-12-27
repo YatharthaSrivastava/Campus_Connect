@@ -44,10 +44,16 @@ const authenticate = async (req, res, next) => {
     if (!user) {
       user = await StoreService.createUser({
         firebaseUid: userUid || `usr_${Date.now()}`,
-        email: userEmail || 'student@psit.ac.in',
-        fullName: userEmail ? userEmail.split('@')[0].replace(/[._]/g, ' ') : 'PSIT Student',
-        department: 'Computer Science',
-        karmaScore: 10,
+        email: userEmail || '',
+        fullName: userEmail ? userEmail.split('@')[0].replace(/[._]/g, ' ') : 'Student',
+        department: '',
+        collegeName: '',
+        collegeId: '',
+        academicYear: null,
+        section: '',
+        skillsOffered: [],
+        skillsNeeded: [],
+        isProfileComplete: false,
         isVerified: true,
       });
     }

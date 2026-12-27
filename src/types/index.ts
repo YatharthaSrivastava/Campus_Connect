@@ -9,7 +9,6 @@ export interface User {
   section?: string;
   bio?: string;
   avatarUrl?: string;
-  karmaScore: number;
   isVerified: boolean;
   isProfileComplete: boolean;
   skillsOffered: string[];

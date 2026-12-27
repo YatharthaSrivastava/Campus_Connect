@@ -24,12 +24,7 @@ const userSchema = new mongoose.Schema(
     department: {
       type: String,
       trim: true,
-      default: 'Computer Science',
-    },
-    karmaScore: {
-      type: Number,
-      default: 10, // Strictly following DDD: Default: 10
-      min: 0,
+      default: '',
     },
     isVerified: {
       type: Boolean,
@@ -38,22 +33,22 @@ const userSchema = new mongoose.Schema(
     collegeName: {
       type: String,
       trim: true,
-      default: 'Pranveer Singh Institute of Technology (PSIT), Kanpur',
+      default: '',
     },
     collegeId: {
       type: String,
       trim: true,
       uppercase: true,
-      default: 'PSIT',
+      default: '',
     },
     academicYear: {
       type: Number,
-      default: 2,
+      default: null,
     },
     section: {
       type: String,
       trim: true,
-      default: 'A',
+      default: '',
     },
     bio: {
       type: String,
@@ -65,11 +60,11 @@ const userSchema = new mongoose.Schema(
     },
     skillsOffered: {
       type: [String],
-      default: ['DSA', 'Python', 'DBMS'],
+      default: [],
     },
     skillsNeeded: {
       type: [String],
-      default: ['Machine Learning', 'React'],
+      default: [],
     },
     skillLevel: {
       type: String,
@@ -78,7 +73,7 @@ const userSchema = new mongoose.Schema(
     },
     isProfileComplete: {
       type: Boolean,
-      default: true,
+      default: false,
     },
   },
   { timestamps: true }

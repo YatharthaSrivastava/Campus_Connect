@@ -4,6 +4,8 @@ import { useRouter } from 'next/navigation';
 import { marketplaceAPI, exchangeAPI } from '@/lib/apiClient';
 import { useAuth } from '@/context/AuthContext';
 import { getCollegeShortName } from '@/lib/colleges';
+import ItemChatModal, { ChatListing } from '@/components/ItemChatModal';
+import { Search, ShieldCheck, Check, Package } from 'lucide-react';
 
 interface ListingItem {
   _id: string;
@@ -14,7 +16,7 @@ interface ListingItem {
   title: string;
   description: string;
   category: 'textbook' | 'lab_coat' | 'tool' | 'electronics';
-  priceOrKarma: number;
+  price: number;
   status: 'active' | 'reserved' | 'sold';
   condition?: string;
   conditionNotes?: string;
@@ -23,10 +25,10 @@ interface ListingItem {
 }
 
 const PRESET_IMAGES = [
-  { label: '📖 Textbook', url: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=600&q=80' },
-  { label: '🥼 Lab Coat', url: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=600&q=80' },
-  { label: '📐 Drafting Kit', url: 'https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?w=600&q=80' },
-  { label: '⚡ Calculator', url: 'https://images.unsplash.com/photo-1594980596870-8aa52a78d8cd?w=600&q=80' },
+  { label: 'Textbook', url: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=600&q=80' },
+  { label: 'Lab Coat', url: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=600&q=80' },
+  { label: 'Drafting Kit', url: 'https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?w=600&q=80' },
+  { label: 'Calculator', url: 'https://images.unsplash.com/photo-1594980596870-8aa52a78d8cd?w=600&q=80' },
 ];
 
 export default function MarketplacePage() {
@@ -43,6 +45,9 @@ export default function MarketplacePage() {
   // Detail Modal state
   const [detailItem, setDetailItem] = useState<ListingItem | null>(null);
 
+  // 1-on-1 Buyer <-> Seller Chat Modal state
+  const [chatListing, setChatListing] = useState<ListingItem | null>(null);
+
   // Add Listing Modal state
   const [showModal, setShowModal] = useState(false);
   const [newTitle, setNewTitle] = useState('');
@@ -56,10 +61,10 @@ export default function MarketplacePage() {
 
   const categories = [
     { id: 'all', label: 'All Gear' },
-    { id: 'textbook', label: '📖 Textbooks' },
-    { id: 'lab_coat', label: '🥼 Lab Coats' },
-    { id: 'tool', label: '📐 Drafting & Tools' },
-    { id: 'electronics', label: '⚡ Electronics' },
+    { id: 'textbook', label: 'Textbooks' },
+    { id: 'lab_coat', label: 'Lab Coats' },
+    { id: 'tool', label: 'Drafting & Tools' },
+    { id: 'electronics', label: 'Electronics' },
   ];
 
   const fetchListings = async () => {
@@ -80,7 +85,12 @@ export default function MarketplacePage() {
     fetchListings();
   }, [selectedCategory]);
 
-  const handleInitiateExchange = async (listing: ListingItem) => {
+  const handleOpenBuyChat = (listing: ListingItem) => {
+    setDetailItem(null);
+    setChatListing(listing);
+  };
+
+  const handleInitiateExchange = async (listing: ListingItem | ChatListing) => {
     try {
       setInitiatingId(listing._id);
       const res = await exchangeAPI.initiate({
@@ -91,6 +101,7 @@ export default function MarketplacePage() {
       if (res.data?.data) {
         localStorage.setItem('active_handshake', JSON.stringify(res.data.data));
         setDetailItem(null);
+        setChatListing(null);
         router.push('/handshake');
       }
     } catch (err: unknown) {
@@ -192,7 +203,7 @@ export default function MarketplacePage() {
           onClick={() => setShowModal(true)}
           className="px-5 py-2.5 bg-[#005F73] hover:bg-[#0A9396] text-white font-bold rounded-2xl transition shadow-xs flex items-center justify-center gap-2 cursor-pointer self-start sm:self-auto"
         >
-          <span>＋</span> List Academic Gear (+5 Karma)
+          <span>＋</span> List Item for Sale
         </button>
       </div>
 
@@ -201,7 +212,7 @@ export default function MarketplacePage() {
         {/* Search input */}
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="flex-1 relative">
-            <span className="absolute left-3.5 top-3 text-gray-400">🔍</span>
+            <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-3.5" />
             <input
               type="text"
               placeholder="Search textbooks, drafters, calculators, notes, editions..."
@@ -256,7 +267,9 @@ export default function MarketplacePage() {
         </div>
       ) : filteredListings.length === 0 ? (
         <div className="text-center py-16 bg-white rounded-3xl border border-gray-200 space-y-3">
-          <span className="text-4xl">📦</span>
+          <div className="w-12 h-12 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto text-gray-400">
+            <Package className="w-6 h-6" />
+          </div>
           <h3 className="text-lg font-bold text-gray-700">No items match your criteria</h3>
           <p className="text-xs text-gray-400">Try changing the category or search terms, or be the first to list!</p>
           <button
@@ -291,12 +304,12 @@ export default function MarketplacePage() {
                     <div className="w-full h-full bg-gradient-to-br from-[#005F73]/20 to-[#0A9396]/20 flex flex-col items-center justify-center text-gray-500">
                       <span className="text-4xl mb-1">
                         {item.category === 'textbook'
-                          ? '📖'
+                          ? 'TXT'
                           : item.category === 'lab_coat'
-                          ? '🥼'
+                          ? 'LAB'
                           : item.category === 'electronics'
-                          ? '⚡'
-                          : '📐'}
+                          ? 'ELC'
+                          : 'TL'}
                       </span>
                       <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
                         {item.category.replace('_', ' ')}
@@ -335,7 +348,7 @@ export default function MarketplacePage() {
                       {item.category.replace('_', ' ')}
                     </span>
                     <span className="text-[11px] font-bold text-gray-500" title={item.collegeName}>
-                      🏫 {collegeLabel}
+                      {collegeLabel}
                     </span>
                   </div>
 
@@ -358,9 +371,9 @@ export default function MarketplacePage() {
                 <div className="p-5 pt-0 border-t border-gray-100 mt-2">
                   <div className="flex items-center justify-between py-3">
                     <div>
-                      <span className="text-[11px] text-gray-400 block font-medium">Price / Karma</span>
+                      <span className="text-[11px] text-gray-400 block font-medium">Price</span>
                       <span className="text-xl font-black text-[#005F73]">
-                        ₹{item.priceOrKarma}
+                        ₹{item.price}
                       </span>
                     </div>
 
@@ -383,17 +396,11 @@ export default function MarketplacePage() {
                     </button>
 
                     <button
-                      onClick={() => handleInitiateExchange(item)}
+                      onClick={() => handleOpenBuyChat(item)}
                       disabled={initiatingId === item._id || item.status !== 'active'}
                       className="flex-1 py-2.5 bg-[#005F73] hover:bg-[#0A9396] text-white text-xs font-bold rounded-xl transition shadow-xs flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
                     >
-                      {initiatingId === item._id ? (
-                        'Generating...'
-                      ) : item.status === 'sold' ? (
-                        'Sold'
-                      ) : (
-                        '🤝 Handshake'
-                      )}
+                      {item.status === 'sold' ? 'Sold' : `Buy Now · ₹${item.price}`}
                     </button>
                   </div>
                 </div>
@@ -471,8 +478,8 @@ export default function MarketplacePage() {
 
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div className="p-3 bg-[#faf8f5] border border-[#0A9396]/30 rounded-xl">
-                  <span className="text-gray-400 block font-medium">Price / Karma</span>
-                  <span className="text-lg font-black text-[#005F73]">₹{detailItem.priceOrKarma}</span>
+                  <span className="text-gray-400 block font-medium">Purchase Price</span>
+                  <span className="text-lg font-black text-[#005F73]">₹{detailItem.price}</span>
                 </div>
                 <div className="p-3 bg-gray-50 border border-gray-200 rounded-xl">
                   <span className="text-gray-400 block font-medium">College Campus</span>
@@ -485,11 +492,12 @@ export default function MarketplacePage() {
               {/* Safe Meetup Protocol */}
               <div className="p-4 bg-[#E9D8A6]/20 border border-[#E9D8A6] rounded-2xl text-xs space-y-1">
                 <div className="font-bold text-[#334155] flex items-center gap-1.5">
-                  <span>🛡️</span> Zero-Trust Meetup Protocol
+                  <ShieldCheck className="w-4 h-4 text-[#005F73]" />
+                  <span>Zero-Trust Meetup Protocol</span>
                 </div>
                 <p className="text-gray-600 text-[11px]">
-                  Meet in designated Safe Exchange Zones (Library Pods, Academic Foyer).
-                  Verify the physical item before showing or entering the 6-digit OTP to earn +15 Karma tokens.
+                  Meet in a verified campus zone (Library Pods, Academic Foyer).
+                  Inspect the item before confirming the 6-digit OTP to finalize your purchase.
                 </p>
               </div>
 
@@ -508,17 +516,13 @@ export default function MarketplacePage() {
               </button>
 
               <button
-                onClick={() => handleInitiateExchange(detailItem)}
+                onClick={() => handleOpenBuyChat(detailItem)}
                 disabled={initiatingId === detailItem._id || detailItem.status !== 'active'}
                 className="flex-2 py-3 bg-[#005F73] hover:bg-[#0A9396] text-white text-xs font-black rounded-xl transition shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
-                {initiatingId === detailItem._id ? (
-                  'Initiating Handshake...'
-                ) : detailItem.status === 'sold' ? (
-                  'Item Sold'
-                ) : (
-                  '🤝 Initiate Handshake & Meet'
-                )}
+                {detailItem.status === 'sold'
+                  ? 'Item Sold'
+                  : `Buy Now & Chat · ₹${detailItem.price}`}
               </button>
             </div>
           </div>
@@ -531,8 +535,8 @@ export default function MarketplacePage() {
           <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 animate-in fade-in max-h-[92vh] overflow-y-auto">
             <div className="flex justify-between items-center border-b pb-3">
               <div>
-                <h2 className="text-xl font-black text-[#005F73]">List Academic Item</h2>
-                <p className="text-xs text-gray-400">Earn +5 Karma for every gear item you list</p>
+                <h2 className="text-xl font-black text-[#005F73]">List Item for Sale</h2>
+                <p className="text-xs text-gray-400">Set your price in ₹ so peers can purchase directly</p>
               </div>
               <button
                 onClick={() => setShowModal(false)}
@@ -576,12 +580,13 @@ export default function MarketplacePage() {
 
                 <div>
                   <label className="block text-xs font-bold text-[#334155] mb-1">
-                    Price (₹ or Karma) *
+                    Selling Price (₹) *
                   </label>
                   <input
                     type="number"
                     required
                     min="0"
+                    step="1"
                     placeholder="e.g. 250"
                     value={newPrice}
                     onChange={(e) => setNewPrice(e.target.value)}
@@ -593,7 +598,7 @@ export default function MarketplacePage() {
               {/* Product Image Section */}
               <div className="p-4 bg-gray-50 rounded-2xl border border-gray-200 space-y-3">
                 <label className="block text-xs font-black text-[#005F73] uppercase tracking-wider">
-                  📷 Product Image *
+                  Product Image *
                 </label>
 
                 {/* Upload or URL options */}
@@ -619,7 +624,7 @@ export default function MarketplacePage() {
 
                   <div className="flex items-center gap-2">
                     <label className="px-3 py-1.5 bg-white border border-gray-300 rounded-xl text-xs font-bold text-[#334155] hover:bg-gray-100 cursor-pointer shadow-2xs">
-                      📁 Upload Photo from Device
+                      Upload Photo from Device
                       <input
                         type="file"
                         accept="image/*"
@@ -720,12 +725,22 @@ export default function MarketplacePage() {
                   disabled={isSubmitting}
                   className="flex-1 py-3 bg-[#005F73] hover:bg-[#0A9396] text-white text-xs font-bold rounded-xl transition shadow-xs disabled:opacity-50 cursor-pointer"
                 >
-                  {isSubmitting ? 'Publishing...' : 'Publish Listing (+5 Karma)'}
+                  {isSubmitting ? 'Publishing...' : 'Publish Listing'}
                 </button>
               </div>
             </form>
           </div>
         </div>
+      )}
+
+      {/* ── 1-on-1 Buyer <-> Seller Chat Modal ──────────────────────── */}
+      {chatListing && (
+        <ItemChatModal
+          listing={chatListing}
+          onClose={() => setChatListing(null)}
+          onProceedToHandshake={handleInitiateExchange}
+          initiating={initiatingId === chatListing._id}
+        />
       )}
     </div>
   );

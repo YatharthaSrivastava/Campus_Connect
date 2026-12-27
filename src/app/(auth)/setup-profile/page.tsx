@@ -5,6 +5,7 @@ import { useAuth } from '@/context/AuthContext';
 import { userAPI } from '@/lib/apiClient';
 import Link from 'next/link';
 import { COLLEGES } from '@/lib/colleges';
+import { Lock, GraduationCap, AlertCircle, Zap } from 'lucide-react';
 
 const DEPARTMENTS = [
   'Computer Science',
@@ -160,7 +161,9 @@ export default function SetupProfilePage() {
     return (
       <div className="min-h-screen bg-[#faf8f5] flex items-center justify-center px-4">
         <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-lg text-center border border-gray-200">
-          <div className="text-4xl mb-3">🔒</div>
+          <div className="w-12 h-12 rounded-2xl bg-[#005F73]/10 text-[#005F73] flex items-center justify-center mx-auto mb-3">
+            <Lock className="w-6 h-6" />
+          </div>
           <h2 className="text-xl font-black text-[#005F73] mb-2">Authentication Required</h2>
           <p className="text-sm text-gray-600 mb-6">
             You need to be logged in to set up your profile. Please sign in or create an account.
@@ -182,7 +185,9 @@ export default function SetupProfilePage() {
     <div className="min-h-screen bg-[#faf8f5] py-8 px-4 text-[#001219]">
       <div className="max-w-2xl mx-auto">
         <div className="text-center mb-8">
-          <span className="text-4xl">🎓</span>
+          <div className="w-12 h-12 bg-[#005F73] rounded-2xl flex items-center justify-center text-white text-xl mx-auto mb-2 shadow-sm">
+            <GraduationCap className="w-6 h-6" />
+          </div>
           <h1 className="text-2xl font-black text-[#005F73] mt-2">Complete Your Profile</h1>
           <p className="text-gray-500 text-sm mt-1">
             Welcome, <strong>{user?.fullName || 'Student'}</strong>! Let&apos;s get your campus profile ready.
@@ -191,8 +196,9 @@ export default function SetupProfilePage() {
 
         <div className="bg-white rounded-3xl shadow-xl p-8 border border-gray-100">
           {error && (
-            <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-2xl text-sm text-[#BB3E03] font-semibold">
-              ⚠️ {error}
+            <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-2xl text-sm text-[#BB3E03] font-semibold flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{error}</span>
             </div>
           )}
 
@@ -200,7 +206,7 @@ export default function SetupProfilePage() {
             {/* College Selection */}
             <div className="p-4 bg-[#E9D8A6]/25 border border-[#0A9396]/30 rounded-2xl space-y-2">
               <label className="block text-xs font-black text-[#005F73] uppercase tracking-wider">
-                🏫 College / University *
+                College / University *
               </label>
               <select
                 value={collegeName}
@@ -213,7 +219,7 @@ export default function SetupProfilePage() {
                     {c.name} ({c.city})
                   </option>
                 ))}
-                <option value="other">➕ Other / Not Listed (Type Custom)</option>
+                <option value="other">Other / Not Listed (Type Custom)</option>
               </select>
 
               {collegeName === 'other' && (
@@ -230,7 +236,7 @@ export default function SetupProfilePage() {
 
             {/* Academic Details */}
             <div>
-              <h2 className="text-base font-extrabold text-[#005F73] mb-3">📋 Academic Details</h2>
+              <h2 className="text-base font-extrabold text-[#005F73] mb-3">Academic Details</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-[#001219] mb-1">
@@ -310,7 +316,7 @@ export default function SetupProfilePage() {
             {/* Skills Offered */}
             <div>
               <h2 className="text-base font-extrabold text-[#005F73] mb-1">
-                💡 Skills You Can Teach / Offer
+                Skills You Can Teach / Offer
               </h2>
               <p className="text-xs text-gray-500 mb-3">
                 Select up to 10 skills you&apos;re confident helping others with.
@@ -353,7 +359,7 @@ export default function SetupProfilePage() {
             {/* Skills Needed */}
             <div>
               <h2 className="text-base font-extrabold text-[#005F73] mb-1">
-                📚 Skills You Want to Learn
+                Skills You Want to Learn
               </h2>
               <p className="text-xs text-gray-500 mb-3">
                 What subjects would you like peer tutoring or study partners in?
@@ -393,16 +399,6 @@ export default function SetupProfilePage() {
               </div>
             </div>
 
-            {/* Karma Notice */}
-            <div className="p-4 bg-[#E9D8A6]/25 border border-[#EE9B00]/40 rounded-2xl text-xs text-[#001219] flex gap-3 items-center">
-              <span className="text-xl">⚡</span>
-              <div>
-                <strong>Karma Balance:</strong> You have{' '}
-                <strong className="text-[#005F73]">{user?.karmaScore ?? 10} Karma tokens</strong>.
-                Earn +15 Karma for every verified marketplace exchange and peer mentorship session!
-              </div>
-            </div>
-
             <button
               type="submit"
               disabled={isSaving}
@@ -414,7 +410,7 @@ export default function SetupProfilePage() {
                   Saving Profile...
                 </span>
               ) : (
-                'Complete Profile & Enter CampusConnect 🚀'
+                'Complete Profile & Enter CampusConnect'
               )}
             </button>
           </form>
