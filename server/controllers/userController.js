@@ -70,10 +70,11 @@ const getUserById = async (req, res) => {
  */
 const searchUsers = async (req, res) => {
   try {
-    const { skill, department, year } = req.query;
+    const { skill, department } = req.query;
     const users = await StoreService.searchUsers({
       department,
       subjectCode: skill,
+      collegeName: req.user?.collegeName || '',
     });
     return sendSuccess(res, users, 'Peers found');
   } catch (err) {
@@ -84,11 +85,18 @@ const searchUsers = async (req, res) => {
 
 /**
  * GET /api/v1/users/leaderboard
+ * Returns only real peers from the same college as the logged-in user
  */
 const getLeaderboard = async (req, res) => {
   try {
-    const users = await StoreService.searchUsers({});
-    return sendSuccess(res, users, 'Campus members');
+    const userCollege = (req.user?.collegeName || '').trim();
+    if (!userCollege) {
+      return sendSuccess(res, [], 'Set your college to see peers from your campus.');
+    }
+    const users = await StoreService.searchUsers({ collegeName: userCollege });
+    const currentUserId = req.user?._id?.toString();
+    const peers = users.filter((u) => u._id.toString() !== currentUserId);
+    return sendSuccess(res, peers, 'Same-college peers');
   } catch (err) {
     return sendError(res, 'Failed to fetch members', 500);
   }

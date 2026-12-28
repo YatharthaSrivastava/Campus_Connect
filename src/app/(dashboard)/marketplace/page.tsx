@@ -24,13 +24,6 @@ interface ListingItem {
   createdAt: string;
 }
 
-const PRESET_IMAGES = [
-  { label: 'Textbook', url: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=600&q=80' },
-  { label: 'Lab Coat', url: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=600&q=80' },
-  { label: 'Drafting Kit', url: 'https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?w=600&q=80' },
-  { label: 'Calculator', url: 'https://images.unsplash.com/photo-1594980596870-8aa52a78d8cd?w=600&q=80' },
-];
-
 export default function MarketplacePage() {
   const { user } = useAuth();
   const router = useRouter();
@@ -58,6 +51,7 @@ export default function MarketplacePage() {
   const [newConditionNotes, setNewConditionNotes] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [listingError, setListingError] = useState('');
 
   const categories = [
     { id: 'all', label: 'All Gear' },
@@ -127,7 +121,15 @@ export default function MarketplacePage() {
 
   const handleCreateListing = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle || !newPrice) return;
+    setListingError('');
+    if (!newTitle || !newPrice) {
+      setListingError('Please enter both item title and selling price.');
+      return;
+    }
+    if (!imageUrl.trim()) {
+      setListingError('Please attach an image of the item. It will be verified against your listing title and category.');
+      return;
+    }
 
     try {
       setIsSubmitting(true);
@@ -138,8 +140,8 @@ export default function MarketplacePage() {
         description: newDesc,
         condition: newCondition,
         conditionNotes: newConditionNotes,
-        images: imageUrl ? [imageUrl] : [],
-        collegeName: user?.collegeName || 'General Campus',
+        images: [imageUrl.trim()],
+        collegeName: user?.collegeName || '',
       });
 
       setShowModal(false);
@@ -148,10 +150,13 @@ export default function MarketplacePage() {
       setNewDesc('');
       setNewConditionNotes('');
       setImageUrl('');
+      setListingError('');
       fetchListings();
-    } catch (err) {
-      console.error('Failed to create listing', err);
-      alert('Error creating listing. Check backend connection.');
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        'Image verification failed or could not create listing. Please make sure the image matches the item.';
+      setListingError(msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -536,15 +541,21 @@ export default function MarketplacePage() {
             <div className="flex justify-between items-center border-b pb-3">
               <div>
                 <h2 className="text-xl font-black text-[#005F73]">List Item for Sale</h2>
-                <p className="text-xs text-gray-400">Set your price in ₹ so peers can purchase directly</p>
+                <p className="text-xs text-gray-400">Images are strictly verified to match the object you list</p>
               </div>
               <button
-                onClick={() => setShowModal(false)}
+                onClick={() => { setShowModal(false); setListingError(''); }}
                 className="text-gray-400 hover:text-gray-600 font-bold text-lg cursor-pointer"
               >
                 ✕
               </button>
             </div>
+
+            {listingError && (
+              <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs font-semibold text-[#BB3E03]">
+                {listingError}
+              </div>
+            )}
 
             <form onSubmit={handleCreateListing} className="space-y-4">
               <div>
@@ -632,25 +643,7 @@ export default function MarketplacePage() {
                         className="hidden"
                       />
                     </label>
-                    <span className="text-[10px] text-gray-400">or pick quick preset:</span>
-                  </div>
-
-                  {/* Preset quick buttons */}
-                  <div className="flex gap-1.5 flex-wrap">
-                    {PRESET_IMAGES.map((preset) => (
-                      <button
-                        key={preset.label}
-                        type="button"
-                        onClick={() => setImageUrl(preset.url)}
-                        className={`text-[10px] font-bold px-2 py-1 rounded-lg border transition ${
-                          imageUrl === preset.url
-                            ? 'bg-[#005F73] text-white border-[#005F73]'
-                            : 'bg-white text-gray-600 border-gray-200 hover:border-[#005F73]'
-                        }`}
-                      >
-                        {preset.label}
-                      </button>
-                    ))}
+                    <span className="text-[10px] text-gray-400">Real photo required — verified by Gemini AI</span>
                   </div>
 
                   {/* Image Preview */}
@@ -725,7 +718,7 @@ export default function MarketplacePage() {
                   disabled={isSubmitting}
                   className="flex-1 py-3 bg-[#005F73] hover:bg-[#0A9396] text-white text-xs font-bold rounded-xl transition shadow-xs disabled:opacity-50 cursor-pointer"
                 >
-                  {isSubmitting ? 'Publishing...' : 'Publish Listing'}
+                  {isSubmitting ? 'Verifying image...' : 'Verify & Publish Listing'}
                 </button>
               </div>
             </form>

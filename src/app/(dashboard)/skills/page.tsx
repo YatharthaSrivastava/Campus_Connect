@@ -107,7 +107,7 @@ export default function SkillsPage() {
             Peer Skill Exchange & Mentorship
           </h1>
           <p className="text-sm text-[#334155] mt-1 font-medium">
-            Connect directly with verified PSIT senior peers for 1-on-1 exam prep, code reviews, and project guidance.
+            Connect directly with verified peers from your college for 1-on-1 exam prep, code reviews, and project guidance.
           </p>
         </div>
 
@@ -165,8 +165,10 @@ export default function SkillsPage() {
           <div className="w-12 h-12 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto text-gray-400">
             <Users className="w-6 h-6" />
           </div>
-          <h3 className="text-lg font-bold text-gray-700">No peer mentors matched your search</h3>
-          <p className="text-xs text-gray-400">Try searching for other subjects or reset filters.</p>
+          <h3 className="text-lg font-bold text-gray-700">No peers from your college found yet</h3>
+          <p className="text-xs text-gray-400">
+            Peers appear here only when real students from your same college sign up and list their skills.
+          </p>
           <button
             onClick={() => { setSubjectQuery(''); setSelectedLevel('all'); fetchPeers(); }}
             className="px-4 py-2 bg-[#005F73] text-white text-xs font-bold rounded-xl"

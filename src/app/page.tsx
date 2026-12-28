@@ -3,6 +3,8 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import AuthModal from '@/components/AuthModal';
+import ThemeToggle from '@/components/ThemeToggle';
+import BrandLogo from '@/components/BrandLogo';
 import {
   Package,
   GraduationCap,
@@ -51,13 +53,6 @@ const FEATURES = [
   },
 ];
 
-const STATS = [
-  { label: 'Active Students', value: '1,200+', icon: Users },
-  { label: 'Items Listed', value: '850+', icon: Package },
-  { label: 'Study Sessions', value: '340+', icon: BookOpen },
-  { label: 'Verified Purchases', value: '620+', icon: ShieldCheck },
-];
-
 export default function HomePage() {
   const { isAuthenticated, isLoading } = useAuth();
   const router = useRouter();
@@ -82,9 +77,7 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           {/* Brand */}
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#005F73] flex items-center justify-center text-white text-lg shadow-xs">
-              <GraduationCap className="w-5 h-5 text-white" />
-            </div>
+            <BrandLogo size="md" />
             <div>
               <span className="font-extrabold text-lg text-[#005F73] tracking-tight">
                 CampusConnect
@@ -95,8 +88,9 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Auth Buttons */}
+          {/* Theme Toggle & Auth Buttons */}
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <button
               onClick={() => openModal('login')}
               className="px-4 py-2 text-sm font-bold text-[#005F73] hover:bg-[#E9D8A6]/40 rounded-xl transition cursor-pointer"
@@ -151,24 +145,6 @@ export default function HomePage() {
               Sign In to Your Account
             </button>
           </div>
-        </div>
-      </section>
-
-      {/* ── Live Stats Bar ─────────────────────────────────────────────── */}
-      <section className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 py-6 grid grid-cols-2 md:grid-cols-4 gap-6">
-          {STATS.map((s) => {
-            const Icon = s.icon;
-            return (
-              <div key={s.label} className="text-center">
-                <div className="flex justify-center mb-1 text-[#005F73]">
-                  <Icon className="w-6 h-6" />
-                </div>
-                <div className="text-2xl font-black text-[#005F73]">{s.value}</div>
-                <div className="text-xs font-semibold text-gray-500 mt-0.5">{s.label}</div>
-              </div>
-            );
-          })}
         </div>
       </section>
 
@@ -314,14 +290,10 @@ export default function HomePage() {
 
       {/* ── Footer ─────────────────────────────────────────────────────── */}
       <footer className="py-8 px-4 bg-white border-t border-gray-200 text-center">
-        <div className="flex items-center justify-center gap-2 mb-2">
-          <GraduationCap className="w-5 h-5 text-[#005F73]" />
+        <div className="flex items-center justify-center gap-2">
+          <BrandLogo size="xs" />
           <span className="font-extrabold text-[#005F73]">CampusConnect</span>
-          <span className="text-xs text-gray-400">by HackForge · Inter-Campus Network</span>
         </div>
-        <p className="text-xs text-gray-400">
-          Built with Ocean Sunset UI/UX Specification v2.0.0
-        </p>
       </footer>
 
       {/* ── Floating Auth Modal ─────────────────────────────────────────── */}

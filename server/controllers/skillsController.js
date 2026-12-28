@@ -9,11 +9,21 @@ const { sendSuccess, sendError } = require('../utils/apiResponse');
 const matchSkills = async (req, res) => {
   try {
     const { subjectCode, skillLevel, department } = req.query;
+    const userCollege = (req.user?.collegeName || '').trim();
+
+    if (!userCollege) {
+      return sendSuccess(
+        res,
+        [],
+        'Select your college in your profile to see peers from your campus.'
+      );
+    }
 
     const peers = await StoreService.searchUsers({
       department,
       skillLevel,
       subjectCode,
+      collegeName: userCollege,
     });
 
     // Exclude current user from matching themselves
@@ -25,7 +35,7 @@ const matchSkills = async (req, res) => {
     return sendSuccess(
       res,
       filteredPeers,
-      `Found ${filteredPeers.length} peer mentors ready to collaborate.`
+      `Found ${filteredPeers.length} peer mentors from ${userCollege}.`
     );
   } catch (err) {
     console.error('matchSkills error:', err);

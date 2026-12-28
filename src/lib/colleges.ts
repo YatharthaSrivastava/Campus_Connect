@@ -91,7 +91,7 @@ export const COLLEGES: CollegeInfo[] = [
 ];
 
 export const getCollegeShortName = (fullName?: string): string => {
-  if (!fullName) return 'CampusConnect';
+  if (!fullName || !fullName.trim()) return '';
   const found = COLLEGES.find((c) => c.name === fullName || fullName.includes(c.shortName));
   if (found) return found.shortName;
   // If custom college name, abbreviate or slice

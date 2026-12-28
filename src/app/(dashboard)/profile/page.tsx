@@ -69,13 +69,6 @@ export default function ProfilePage() {
 
   const badges = [
     {
-      name: 'PSIT Verified Student',
-      icon: GraduationCap,
-      desc: 'Officially authenticated student member of PSIT Kanpur.',
-      unlocked: true,
-      color: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    },
-    {
       name: 'Handshake Pioneer',
       icon: ShieldCheck,
       desc: 'Completed verified cryptographic handshakes.',

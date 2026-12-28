@@ -3,7 +3,8 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { COLLEGES } from '@/lib/colleges';
-import { GraduationCap, AlertCircle, Check, Lock, X } from 'lucide-react';
+import { AlertCircle, Check, Lock, X } from 'lucide-react';
+import BrandLogo from '@/components/BrandLogo';
 
 interface AuthModalProps {
   defaultTab: 'login' | 'signup';
@@ -107,8 +108,8 @@ export default function AuthModal({ defaultTab, onClose }: AuthModalProps) {
           >
             <X className="w-4 h-4" />
           </button>
-          <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center mx-auto mb-2 text-white border border-white/20">
-            <GraduationCap className="w-5 h-5" />
+          <div className="flex justify-center mb-2">
+            <BrandLogo size="md" />
           </div>
           <h2 className="text-xl font-extrabold tracking-tight">CampusConnect</h2>
           <p className="text-[#94D2BD] text-xs mt-0.5">Verified Peer Exchange for All Colleges</p>

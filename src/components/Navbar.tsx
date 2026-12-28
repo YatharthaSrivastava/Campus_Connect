@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { getCollegeShortName } from '@/lib/colleges';
+import ThemeToggle from '@/components/ThemeToggle';
+import BrandLogo from '@/components/BrandLogo';
 
 export default function Navbar() {
   const { user, logout, isAuthenticated } = useAuth();
@@ -27,18 +29,16 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Logo & Institution Branding */}
-          <Link href="/dashboard" className="flex items-center gap-2 min-w-0">
-            <div className="w-9 h-9 flex-shrink-0 rounded-xl bg-[#005F73] flex items-center justify-center text-white font-black text-sm shadow-xs">
-              CC
-            </div>
+          <Link href="/dashboard" className="flex items-center gap-2.5 min-w-0">
+            <BrandLogo size="sm" />
             <div className="min-w-0">
               <span className="font-extrabold text-lg tracking-tight text-[#005F73]">
                 CampusConnect
               </span>
-              {collegeDisplay && (
+              {collegeDisplay && collegeDisplay !== 'CampusConnect' && (
                 <span
                   className="hidden sm:inline-block ml-2 text-xs font-semibold px-2 py-0.5 rounded-full bg-[#E9D8A6] text-[#001219] border border-[#0A9396]/20 max-w-[160px] truncate align-middle"
-                  title={user?.collegeName || 'All Colleges'}
+                  title={user?.collegeName || ''}
                 >
                   {collegeDisplay}
                 </span>
@@ -68,8 +68,9 @@ export default function Navbar() {
             </div>
           )}
 
-          {/* Right Side: User Info, Hamburger */}
+          {/* Right Side: Theme Toggle, User Info, Hamburger */}
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             {isAuthenticated ? (
               <>
                 {/* Verified Badge - hidden on small screens */}

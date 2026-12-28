@@ -1,9 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const { matchSkills } = require('../controllers/skillsController');
-const { optionalAuth } = require('../middlewares/authMiddleware');
+const { authenticate } = require('../middlewares/authMiddleware');
 
-// GET /skills/match - Matches user with peers for 1-on-1 tutoring / code reviews
-router.get('/match', optionalAuth, matchSkills);
+// GET /skills/match - Matches user with peers from the same college
+router.get('/match', authenticate, matchSkills);
 
 module.exports = router;

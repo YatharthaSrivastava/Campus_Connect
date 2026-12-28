@@ -1,4 +1,5 @@
 const StoreService = require('../services/storeService');
+const { verifyListingImage } = require('../services/imageVerifier');
 const { sendSuccess, sendError } = require('../utils/apiResponse');
 
 /**
@@ -45,8 +46,42 @@ const createListing = async (req, res) => {
       );
     }
 
+    const resolvedImages = Array.isArray(images) ? images.filter(Boolean) : images ? [images] : [];
+    if (resolvedImages.length === 0) {
+      return sendError(
+        res,
+        'An image of the item is required and must match the object being listed.',
+        400
+      );
+    }
+
+    // Strictly verify that the uploaded image matches the listed object
+    let verification;
+    try {
+      verification = await verifyListingImage({
+        image: resolvedImages[0],
+        title: title.trim(),
+        category: resolvedCategory,
+        description: description || '',
+      });
+    } catch (verifyErr) {
+      return sendError(
+        res,
+        verifyErr.message || 'Image verification failed.',
+        verifyErr.statusCode || 400
+      );
+    }
+
+    if (!verification.matches) {
+      return sendError(
+        res,
+        `Listing rejected: the image does not match "${title.trim()}". Detected: ${verification.detectedObject}. ${verification.reason}`,
+        400
+      );
+    }
+
     const seller = req.user;
-    const finalCollege = collegeName || seller.collegeName || 'Pranveer Singh Institute of Technology (PSIT), Kanpur';
+    const finalCollege = collegeName || seller.collegeName || '';
 
     const newListing = await StoreService.createListing({
       sellerId: seller._id,
@@ -60,10 +95,12 @@ const createListing = async (req, res) => {
       conditionNotes: conditionNotes ? conditionNotes.trim() : '',
       collegeName: finalCollege,
       status: 'active',
-      images: Array.isArray(images) ? images : images ? [images] : [],
+      images: resolvedImages,
+      imageVerified: true,
+      imageVerificationProvider: verification.provider,
     });
 
-    return sendSuccess(res, newListing, 'Listing created successfully!', 201);
+    return sendSuccess(res, newListing, 'Image verified and listing published!', 201);
   } catch (err) {
     console.error('createListing error:', err);
     return sendError(res, 'Failed to create marketplace listing', 500);

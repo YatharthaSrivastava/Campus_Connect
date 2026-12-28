@@ -5,7 +5,8 @@ import { useAuth } from '@/context/AuthContext';
 import { userAPI } from '@/lib/apiClient';
 import Link from 'next/link';
 import { COLLEGES } from '@/lib/colleges';
-import { Lock, GraduationCap, AlertCircle, Zap } from 'lucide-react';
+import { Lock, AlertCircle, Zap } from 'lucide-react';
+import BrandLogo from '@/components/BrandLogo';
 
 const DEPARTMENTS = [
   'Computer Science',
@@ -184,10 +185,8 @@ export default function SetupProfilePage() {
   return (
     <div className="min-h-screen bg-[#faf8f5] py-8 px-4 text-[#001219]">
       <div className="max-w-2xl mx-auto">
-        <div className="text-center mb-8">
-          <div className="w-12 h-12 bg-[#005F73] rounded-2xl flex items-center justify-center text-white text-xl mx-auto mb-2 shadow-sm">
-            <GraduationCap className="w-6 h-6" />
-          </div>
+        <div className="text-center mb-8 flex flex-col items-center">
+          <BrandLogo size="lg" className="mb-2" />
           <h1 className="text-2xl font-black text-[#005F73] mt-2">Complete Your Profile</h1>
           <p className="text-gray-500 text-sm mt-1">
             Welcome, <strong>{user?.fullName || 'Student'}</strong>! Let&apos;s get your campus profile ready.

@@ -46,6 +46,7 @@ export default function HandshakePage() {
   // Role toggle: 'buyer' verifies & enters OTP / scans QR; 'seller' presents OTP & QR
   const [role, setRole] = useState<'buyer' | 'seller'>('buyer');
   const [activeTx, setActiveTx] = useState<ActiveTransaction | null>(null);
+  const [loaded, setLoaded] = useState(false);
 
   // 6-digit individual box OTP state
   const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
@@ -83,36 +84,33 @@ export default function HandshakePage() {
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        setActiveTx({
-          ...parsed,
-          sellerName: parsed.sellerName || 'Aditya Sharma',
-          collegeName: parsed.collegeName || user?.collegeName || 'PSIT Kanpur',
-          locationName: parsed.locationName || 'Central Library Pod 3',
-          condition: parsed.condition || 'Like New',
-          hashSignature:
-            parsed.hashSignature ||
-            '0x8f4c2e1a90bd76329487c5b169df31046892e8fa5a61db47',
-        });
+        // Ignore stale handshakes saved from before the price update or belonging to another user
+        const isStaleSchema = parsed?.price === undefined && parsed?.priceOrKarma !== undefined;
+        const isWrongUser =
+          parsed?.buyerId &&
+          user?.id &&
+          parsed.buyerId !== user.id &&
+          parsed.sellerId !== user.id;
+
+        if (isStaleSchema || isWrongUser) {
+          localStorage.removeItem('active_handshake');
+        } else if (parsed?.transactionId) {
+          setActiveTx({
+            ...parsed,
+            price: Number(parsed.price) || 0,
+            sellerName: parsed.sellerName || 'Seller',
+            collegeName: parsed.collegeName || user?.collegeName || '',
+            locationName: parsed.locationName || 'On Campus',
+            condition: parsed.condition || 'Good',
+            hashSignature: parsed.hashSignature || '',
+          });
+        }
       } catch (e) {
         console.error(e);
+        localStorage.removeItem('active_handshake');
       }
-    } else {
-      // Default realistic transaction
-      setActiveTx({
-        transactionId: 'TX-SEC-2026-9812',
-        listingTitle: 'Database System Concepts (Korth) 7th Edition',
-        price: 350,
-        otp: '482910',
-        qrPayload: 'CAMPUSCONNECT_SECURE_HANDSHAKE_TX_PSIT_DEMO_01',
-        sellerId: '64f1a2b3c4d5e6f7a8b9c002',
-        sellerName: 'Aditya Sharma (CS 3rd Year)',
-        collegeName: user?.collegeName || 'PSIT Kanpur',
-        locationName: 'Central Library Pod 3 - Safe Zone',
-        condition: 'Gently Used (Highlighted)',
-        expiresInSeconds: 900,
-        hashSignature: '0x8f4c2e1a90bd76329487c5b169df31046892e8fa5a61db47',
-      });
     }
+    setLoaded(true);
 
     // Connect to WebSocket channel for instant real-time handshake updates
     const socket = getSocket();
@@ -280,7 +278,51 @@ export default function HandshakePage() {
     }
   };
 
+  const handleCancelHandshake = () => {
+    localStorage.removeItem('active_handshake');
+    setActiveTx(null);
+    setOtpDigits(['', '', '', '', '', '']);
+    setStatusMessage(null);
+    setIsSuccess(false);
+  };
+
   const ttlProgress = Math.max(0, Math.min(100, (timeLeft / 900) * 100));
+
+  if (!loaded) {
+    return (
+      <div className="py-20 text-center text-sm text-gray-400">Loading handshake status...</div>
+    );
+  }
+
+  if (!activeTx) {
+    return (
+      <div className="max-w-xl mx-auto py-16">
+        <div className="bg-white rounded-3xl border border-gray-200 p-8 text-center shadow-xs space-y-4">
+          <div className="w-16 h-16 rounded-2xl bg-[#005F73]/10 text-[#005F73] flex items-center justify-center mx-auto">
+            <ShieldCheck className="w-8 h-8" />
+          </div>
+          <h1 className="text-2xl font-extrabold text-[#005F73]">No Active Handshake</h1>
+          <p className="text-sm text-gray-500 max-w-md mx-auto">
+            You don&apos;t have any ongoing trade right now. Start a purchase from the Marketplace and chat with the seller — your verification code will appear here once you click <strong>Verify &amp; Buy</strong>.
+          </p>
+          <div className="flex justify-center gap-3 pt-2">
+            <Link
+              href="/marketplace"
+              className="px-5 py-2.5 bg-[#005F73] hover:bg-[#0A9396] text-white text-xs font-bold rounded-xl transition"
+            >
+              Browse Marketplace
+            </Link>
+            <Link
+              href="/messages"
+              className="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-[#001219] text-xs font-bold rounded-xl transition"
+            >
+              Open Messages
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-3xl mx-auto space-y-6 pb-12">
@@ -342,13 +384,24 @@ export default function HandshakePage() {
             </div>
             <h2 className="text-lg font-bold text-gray-900">{activeTx?.listingTitle}</h2>
           </div>
-          <div className="text-left sm:text-right">
-            <span className="text-[11px] text-gray-500 font-semibold block uppercase tracking-wider">
-              Settlement Value
-            </span>
-            <span className="text-2xl font-black text-[#005F73]">
-              ₹{activeTx?.price || 0}
-            </span>
+          <div className="flex items-center gap-4">
+            <div className="text-left sm:text-right">
+              <span className="text-[11px] text-gray-500 font-semibold block uppercase tracking-wider">
+                Settlement Value
+              </span>
+              <span className="text-2xl font-black text-[#005F73]">
+                ₹{activeTx?.price || 0}
+              </span>
+            </div>
+            {!isSuccess && (
+              <button
+                type="button"
+                onClick={handleCancelHandshake}
+                className="px-3 py-1.5 text-[11px] font-bold text-[#BB3E03] bg-red-50 hover:bg-red-100 border border-red-200 rounded-xl transition cursor-pointer"
+              >
+                Cancel Trade
+              </button>
+            )}
           </div>
         </div>
 

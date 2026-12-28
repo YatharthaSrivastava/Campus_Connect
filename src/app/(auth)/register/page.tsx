@@ -4,7 +4,8 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { COLLEGES } from '@/lib/colleges';
-import { GraduationCap, AlertCircle, Check } from 'lucide-react';
+import { AlertCircle, Check } from 'lucide-react';
+import BrandLogo from '@/components/BrandLogo';
 
 export default function RegisterPage() {
   const [collegeName, setCollegeName] = useState(COLLEGES[0].name);
@@ -42,10 +43,8 @@ export default function RegisterPage() {
 
   return (
     <div className="bg-white rounded-3xl shadow-xl p-8 border border-gray-100">
-      <div className="text-center mb-6">
-        <div className="w-12 h-12 bg-[#005F73] rounded-2xl flex items-center justify-center text-white text-xl mx-auto mb-3 shadow-sm">
-          <GraduationCap className="w-6 h-6" />
-        </div>
+      <div className="text-center mb-6 flex flex-col items-center">
+        <BrandLogo size="lg" className="mb-3" />
         <h1 className="text-2xl font-extrabold text-[#005F73]">Create your account</h1>
         <p className="text-sm text-gray-500 mt-1">Join the verified inter-campus peer network</p>
       </div>

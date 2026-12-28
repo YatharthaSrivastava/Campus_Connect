@@ -6,140 +6,13 @@ const StudySession = require('../models/StudySession');
 const Transaction = require('../models/Transaction');
 const Rating = require('../models/Rating');
 
-// ── In-Memory Collections (Pre-seeded with PSIT campus data) ────────────────
-const memoryRatings = [
-  {
-    _id: '64f5a1b2c3d4e5f6a7b8c001',
-    reviewerId: '64f1a2b3c4d5e6f7a8b9c002',
-    reviewerName: 'Priya Sharma',
-    revieweeId: '64f1a2b3c4d5e6f7a8b9c001',
-    stars: 5,
-    feedback: 'Super fast handshake at Library Pod. The drafting kit was in mint condition!',
-    createdAt: new Date(Date.now() - 3600000 * 24),
-  },
-  {
-    _id: '64f5a1b2c3d4e5f6a7b8c002',
-    reviewerId: '64f1a2b3c4d5e6f7a8b9c003',
-    reviewerName: 'Aman Verma',
-    revieweeId: '64f1a2b3c4d5e6f7a8b9c001',
-    stars: 5,
-    feedback: 'Great peer mentor for DBMS and React. Highly recommended!',
-    createdAt: new Date(Date.now() - 3600000 * 12),
-  },
-];
+// ── In-Memory Collections (No hardcoded peers — real signups only) ──────────
+const memoryRatings = [];
+const memoryUsers = [];
 
-const memoryUsers = [
-  {
-    _id: '64f1a2b3c4d5e6f7a8b9c001',
-    firebaseUid: 'mock_yathartha_psit_ac_in',
-    email: 'yathartha@psit.ac.in',
-    fullName: 'Yathartha Gupta',
-    department: 'Computer Science',
-    isVerified: true,
-    collegeId: 'PSIT22CS101',
-    academicYear: 3,
-    section: 'A',
-    bio: 'CS Junior building CampusConnect. Passionate about Fullstack & System Design.',
-    skillsOffered: ['React', 'Node.js', 'DSA', 'MongoDB'],
-    skillsNeeded: ['Machine Learning', 'Cloud Architecture'],
-    skillLevel: 'intermediate',
-    isProfileComplete: true,
-    createdAt: new Date(),
-  },
-  {
-    _id: '64f1a2b3c4d5e6f7a8b9c002',
-    firebaseUid: 'mock_priya_psit_ac_in',
-    email: 'priya.sharma@psit.ac.in',
-    fullName: 'Priya Sharma',
-    department: 'Computer Science',
-    isVerified: true,
-    collegeId: 'PSIT21CS042',
-    academicYear: 4,
-    section: 'B',
-    bio: 'Final year CS. Conducted 10+ code reviews and DBMS tutoring sessions.',
-    skillsOffered: ['DBMS', 'SQL', 'Python', 'Code Review'],
-    skillsNeeded: ['Kubernetes', 'Go'],
-    skillLevel: 'advanced',
-    isProfileComplete: true,
-    createdAt: new Date(),
-  },
-  {
-    _id: '64f1a2b3c4d5e6f7a8b9c003',
-    firebaseUid: 'mock_aman_psit_ac_in',
-    email: 'aman.verma@psit.ac.in',
-    fullName: 'Aman Verma',
-    department: 'Information Technology',
-    isVerified: true,
-    collegeId: 'PSIT22IT018',
-    academicYear: 3,
-    section: 'A',
-    bio: 'Competitive programmer, active at PSIT Coding Club.',
-    skillsOffered: ['C++', 'Algorithms', 'Data Structures', 'Operating Systems'],
-    skillsNeeded: ['Flutter', 'Next.js'],
-    skillLevel: 'advanced',
-    isProfileComplete: true,
-    createdAt: new Date(),
-  },
-];
-
-const memoryListings = [
-  {
-    _id: '64f2b3c4d5e6f7a8b9c00101',
-    sellerId: '64f1a2b3c4d5e6f7a8b9c002',
-    sellerName: 'Priya Sharma',
-    sellerEmail: 'priya.sharma@psit.ac.in',
-    title: 'Database System Concepts (Silberschatz/Korth) 7th Edition',
-    description: 'Clean copy, highlighted key exam topics for KCS501 syllabus. No missing pages.',
-    category: 'textbook',
-    price: 350,
-    status: 'active',
-    condition: 'Like New',
-    images: ['https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=500&q=80'],
-    createdAt: new Date(Date.now() - 3600000 * 2),
-  },
-  {
-    _id: '64f2b3c4d5e6f7a8b9c00102',
-    sellerId: '64f1a2b3c4d5e6f7a8b9c003',
-    sellerName: 'Aman Verma',
-    sellerEmail: 'aman.verma@psit.ac.in',
-    title: 'PSIT Chemistry & Physics Lab Coat (Size L, White)',
-    description: 'Clean, freshly washed lab coat required for 1st/2nd year laboratory coursework.',
-    category: 'lab_coat',
-    price: 180,
-    status: 'active',
-    condition: 'Good',
-    images: ['https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=500&q=80'],
-    createdAt: new Date(Date.now() - 3600000 * 5),
-  },
-  {
-    _id: '64f2b3c4d5e6f7a8b9c00103',
-    sellerId: '64f1a2b3c4d5e6f7a8b9c001',
-    sellerName: 'Yathartha Gupta',
-    sellerEmail: 'yathartha@psit.ac.in',
-    title: 'Engineering Graphics Mini-Drafter with Hard Case & Sheet Clips',
-    description: 'Fully functional Omega drafting arm for Engineering Drawing exams. Includes scale.',
-    category: 'tool',
-    price: 420,
-    status: 'active',
-    condition: 'Good',
-    images: ['https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=500&q=80'],
-    createdAt: new Date(Date.now() - 3600000 * 12),
-  },
-  {
-    _id: '64f2b3c4d5e6f7a8b9c00104',
-    sellerId: '64f1a2b3c4d5e6f7a8b9c002',
-    sellerName: 'Priya Sharma',
-    sellerEmail: 'priya.sharma@psit.ac.in',
-    title: 'Casio FX-991EX ClassWiz Scientific Calculator (Non-Programmable)',
-    description: 'Permitted in university examinations. Dual solar & battery powered, perfect condition.',
-    category: 'electronics',
-    price: 750,
-    status: 'active',
-    condition: 'Like New',
-    images: ['https://images.unsplash.com/photo-1594980596870-8aa52a78d8cd?w=500&q=80'],
-    createdAt: new Date(Date.now() - 3600000 * 20),
-  },
-];
+// Mismatched stock-photo demo listings removed after Gemini image verification.
+// Only real user-submitted listings that pass verifyListingImage appear here.
+const memoryListings = [];
 
 const memoryStudySessions = [
   {
@@ -230,18 +103,42 @@ const StoreService = {
     return null;
   },
 
-  async searchUsers({ department, skillLevel, subjectCode }) {
+  async searchUsers({ department, skillLevel, subjectCode, collegeName }) {
+    const normalizedCollege = (collegeName || '').trim().toLowerCase();
+    const normalizedSubject = (subjectCode || '').trim().toLowerCase();
+
+    if (!normalizedCollege) {
+      return [];
+    }
+
     if (getIsConnected()) {
-      const q = { isVerified: true };
+      const escaped = normalizedCollege.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const q = {
+        isVerified: true,
+        collegeName: { $regex: new RegExp(`^${escaped}$`, 'i') },
+      };
       if (department) q.department = department;
       if (skillLevel) q.skillLevel = skillLevel;
-      return await User.find(q).limit(20);
+      const users = await User.find(q).limit(50);
+      if (!normalizedSubject) return users;
+      return users.filter(
+        (u) =>
+          (u.skillsOffered || []).some((s) => s.toLowerCase().includes(normalizedSubject)) ||
+          (u.skillsNeeded || []).some((s) => s.toLowerCase().includes(normalizedSubject))
+      );
     }
+
     return memoryUsers.filter((u) => {
-      let match = u.isVerified;
-      if (department && u.department.toLowerCase() !== department.toLowerCase()) match = false;
-      if (skillLevel && u.skillLevel !== skillLevel) match = false;
-      return match;
+      const userCollege = (u.collegeName || '').trim().toLowerCase();
+      if (!userCollege || userCollege !== normalizedCollege) return false;
+      if (department && (u.department || '').toLowerCase() !== department.toLowerCase()) return false;
+      if (skillLevel && u.skillLevel !== skillLevel) return false;
+      if (normalizedSubject) {
+        const hasOffer = (u.skillsOffered || []).some((s) => s.toLowerCase().includes(normalizedSubject));
+        const hasNeed = (u.skillsNeeded || []).some((s) => s.toLowerCase().includes(normalizedSubject));
+        if (!hasOffer && !hasNeed) return false;
+      }
+      return true;
     });
   },
 
