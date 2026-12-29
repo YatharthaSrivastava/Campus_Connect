@@ -8,9 +8,14 @@ const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'] });
 const geistMono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'CampusConnect — Peer-to-Peer Campus Exchange',
+  title: 'Campus Connect',
   description:
     'Buy, sell, and exchange academic resources. Find study groups and peer mentors across campus.',
+  icons: {
+    icon: '/campusconnect-icon.png',
+    shortcut: '/campusconnect-icon.png',
+    apple: '/campusconnect-icon.png',
+  },
 };
 
 export const viewport: Viewport = {

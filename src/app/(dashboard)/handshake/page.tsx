@@ -15,12 +15,9 @@ import {
   Sparkles,
   RefreshCw,
   AlertTriangle,
-  ArrowRight,
   Copy,
   Check,
   MapPin,
-  ExternalLink,
-  Info,
   Star,
 } from 'lucide-react';
 
@@ -809,7 +806,7 @@ export default function HandshakePage() {
               <div className="text-center space-y-2 z-10 px-4">
                 <QrCode className="w-16 h-16 text-white/50 mx-auto animate-pulse" />
                 <p className="text-xs text-white/80 font-medium">
-                  Align seller's QR code within the viewfinder
+                  Align seller&apos;s QR code within the viewfinder
                 </p>
                 <span className="text-[10px] text-emerald-400 font-mono block">
                   CAMERA SENSOR READY • 1080P
@@ -832,7 +829,7 @@ export default function HandshakePage() {
                 ) : (
                   <>
                     <Sparkles className="w-4 h-4" />
-                    <span>Simulate Scan of Seller's Code</span>
+                    <span>Simulate Scan of Seller&apos;s Code</span>
                   </>
                 )}
               </button>

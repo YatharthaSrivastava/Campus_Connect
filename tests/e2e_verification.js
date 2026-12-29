@@ -35,7 +35,7 @@ async function runVerification() {
     });
     const token = authRes.data.token;
     const user = authRes.data.user;
-    console.log(`✅ 2. Institutional Auth (.edu Gated): Verified ${user.email} (Karma: ${user.karmaScore})`);
+    console.log(`2. Auth Verify: Verified ${user.email}`);
 
     const authHeaders = { Authorization: `Bearer ${token}` };
 
@@ -89,7 +89,7 @@ async function runVerification() {
     const tx = txInit.data;
     console.log(`✅ 8. Exchange Handshake Initiated: Dynamic OTP = ${tx.otp} (TTL: ${tx.expiresInSeconds}s)`);
 
-    // 9. Handshake Verification (Timing-safe OTP & Karma Award)
+    // 9. Handshake Verification (Timing-safe OTP)
     const txVerify = await req(`${BASE_URL}/exchange/verify`, {
       method: 'POST',
       headers: authHeaders,
@@ -98,7 +98,7 @@ async function runVerification() {
         otp: tx.otp,
       }),
     });
-    console.log(`✅ 9. Handshake Verification: Status = ${txVerify.data.status} (+${txVerify.data.karmaAwarded} Karma Awarded)`);
+    console.log(`9. Handshake Verification: Status = ${txVerify.data.status}`);
 
     console.log('\n🎉 ALL 9 REQUIREMENTS & VERIFICATIONS PASSED SUCCESSFULLY!');
   } catch (err) {

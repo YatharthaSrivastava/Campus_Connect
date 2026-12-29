@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { skillsAPI, studyGroupAPI, chatAPI } from '@/lib/apiClient';
-import { Search, Zap, Users, Sparkles, MessageSquare } from 'lucide-react';
+import { Search, Zap, Users, MessageSquare } from 'lucide-react';
 
 interface PeerMentor {
   _id: string;
@@ -31,7 +31,6 @@ export default function SkillsPage() {
   const [bookedLocation, setBookedLocation] = useState('Library Pod 3 (Quiet Study Zone)');
   const [bookingLoading, setBookingLoading] = useState(false);
   const [bookingSuccess, setBookingSuccess] = useState(false);
-  const [createdRoomId, setCreatedRoomId] = useState<string | null>(null);
 
   const fetchPeers = async () => {
     try {
@@ -72,7 +71,6 @@ export default function SkillsPage() {
     setBookingPeer(peer);
     setBookedTopic(peer.skillsOffered?.[0] ? `${peer.skillsOffered[0]} 1-on-1 Mentorship` : 'Academic Mentorship');
     setBookingSuccess(false);
-    setCreatedRoomId(null);
   };
 
   const handleConfirmBooking = async (e: React.FormEvent) => {
@@ -81,15 +79,13 @@ export default function SkillsPage() {
 
     try {
       setBookingLoading(true);
-      const res = await studyGroupAPI.createStudyGroup({
+      await studyGroupAPI.createStudyGroup({
         subject: bookedTopic,
         location: bookedLocation,
         subjectCode: bookingPeer.skillsOffered?.[0] || 'KCS501',
       });
 
-      const newGroup = res.data?.data;
       setBookingSuccess(true);
-      if (newGroup?._id) setCreatedRoomId(newGroup._id);
     } catch (err: unknown) {
       console.error('Failed to book session', err);
       alert('Could not schedule mentorship session. Please try again.');

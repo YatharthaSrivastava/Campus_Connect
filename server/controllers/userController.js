@@ -1,7 +1,5 @@
-const User = require('../models/User');
 const StoreService = require('../services/storeService');
-const { getIsConnected } = require('../config/db');
-const { sendSuccess, sendError, sendPaginated } = require('../utils/apiResponse');
+const { sendSuccess, sendError } = require('../utils/apiResponse');
 
 /**
  * PATCH /api/v1/users/profile

@@ -75,8 +75,4 @@ const optionalAuth = async (req, res, next) => {
   return authenticate(req, res, next);
 };
 
-const requireCompleteProfile = (req, res, next) => {
-  next();
-};
-
-module.exports = { authenticate, optionalAuth, requireCompleteProfile };
+module.exports = { authenticate, optionalAuth };

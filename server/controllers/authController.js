@@ -20,7 +20,7 @@ const verifyTokenAndDomain = async (req, res) => {
       return sendError(res, check.reason, 400);
     }
 
-    const verifiedEmail = rawEmail.trim().toLowerCase();
+    let verifiedEmail = rawEmail.trim().toLowerCase();
     let uid = `uid_${Date.now()}`;
 
     if (process.env.MOCK_AUTH !== 'true' && idToken && idToken !== 'mock_token') {

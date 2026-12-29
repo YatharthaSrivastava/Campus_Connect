@@ -5,7 +5,7 @@ import { marketplaceAPI, exchangeAPI } from '@/lib/apiClient';
 import { useAuth } from '@/context/AuthContext';
 import { getCollegeShortName } from '@/lib/colleges';
 import ItemChatModal, { ChatListing } from '@/components/ItemChatModal';
-import { Search, ShieldCheck, Check, Package } from 'lucide-react';
+import { Search, ShieldCheck, Package } from 'lucide-react';
 
 interface ListingItem {
   _id: string;
@@ -579,7 +579,9 @@ export default function MarketplacePage() {
                   </label>
                   <select
                     value={newCategory}
-                    onChange={(e) => setNewCategory(e.target.value as any)}
+                    onChange={(e) =>
+                      setNewCategory(e.target.value as 'textbook' | 'lab_coat' | 'tool' | 'electronics')
+                    }
                     className="w-full px-3 py-2.5 border rounded-xl text-sm outline-none focus:border-[#005F73] bg-gray-50"
                   >
                     <option value="textbook">Textbook</option>

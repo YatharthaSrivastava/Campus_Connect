@@ -1,106 +1,125 @@
-# CampusConnect 🎓🤝
+# CampusConnect
 
 [![Next.js](https://img.shields.io/badge/Next.js-16.3-black?logo=next.js)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-blue?logo=react)](https://react.dev/)
 [![Node.js](https://img.shields.io/badge/Node.js-Express%205-green?logo=node.js)](https://nodejs.org/)
 [![TailwindCSS](https://img.shields.io/badge/TailwindCSS-v4-38bdf8?logo=tailwindcss)](https://tailwindcss.com/)
-[![Socket.io](https://img.shields.io/badge/Socket.io-Real--Time-white?logo=socket.io)](https://socket.io/)
+[![Socket.io](https://img.shields.io/badge/Socket.io-Real--Time-black?logo=socket.io)](https://socket.io/)
 [![License](https://img.shields.io/badge/License-ISC-purple.svg)](LICENSE)
 
-**CampusConnect** is a hyper-local, zero-trust peer-to-peer academic ecosystem engineered for Indian college campuses. It unifies peer mentoring, course syllabus skill matching, academic gear exchange (books, drafters, lab coats, components), and designated campus safe meetup zones under a cryptographically authenticated zero-fraud handshake protocol and a tamper-resistant Campus Karma reputation ledger.
-
-
----
-
-## 🚀 Key Features
-
-### 1. Multi-College Institutional Ecosystem
-* **College Selection First**: Seamless onboarding allowing students across institutions (PSIT Kanpur, IIT Kanpur, HBTU Kanpur, DTU Delhi, VIT Vellore, and custom institutions) to identify their campus and academic department.
-* **Intra- & Inter-Campus Discovery**: Browse peer skills and academic gear filtered by campus or explore cross-campus opportunities.
-
-### 2. Physical Handshake Verification (Zero-Trust)
-* **Cryptographic Dual Verification**: Prevents meetup fraud during in-person exchanges.
-* **Buyer vs. Seller Modes**: Sellers display dynamic 6-digit OTPs and ephemeral signed QR codes (15-minute TTL); buyers authenticate using discrete 6-box inputs or an interactive simulated camera viewfinder scanner.
-* **Constant-Time Verification**: Server-side `crypto.timingSafeEqual` authentication protects against timing attacks.
-
-### 3. Campus Karma Reputation & Audit Ledger
-* **Reputation Progression**: Multi-tiered student progression roadmap (**Bronze Scholar** ➔ **Silver Mentor** ➔ **Gold Pioneer** ➔ **Platinum Legend**).
-* **Transparent Activity History**: Real-time ledger recording Karma points earned from successful handshakes (+15), mentoring sessions (+10), gear listings (+5), and 5-star peer reviews (+5).
-* **Actionable Earning Guide**: In-app guide explaining point systems and quick-launch activities.
-
-### 4. Interactive Spatial Campus Map & Hotspots
-* **Campus Radar & Blueprint**: Aerial interactive blueprint for campuses with real-time GPS coordinates.
-* **Categorized Hotspots**: Filter between **Safe Handshake Zones** (24/7 guarded, CCTV monitored), **Quiet Study Pods** (power sockets, 500Mbps Wi-Fi), and **Tech/Coding Labs**.
-* **Turn-by-Turn Navigation**: Step-by-step walking directions for reaching exchange points and study pods.
-
-### 5. Peer Skill Exchange & Academic Marketplace
-* **Syllabus Skill Matching**: Connect with peers by course codes (e.g., DBMS `KCS501`, Operating Systems `KCS401`, Data Structures `KCS301`).
-* **Gear Marketplace with Photos & Condition Reports**: List textbooks, lab coats, and engineering drafters with device photo uploads, multi-tier condition tagging, and seller notes.
+**CampusConnect** is a multi-campus, peer-to-peer academic platform built for college students. It brings together a verified gear marketplace with AI image checks, real-time 1-on-1 direct messaging, same-college peer skill matching, live study group rooms, and a cryptographically verified in-person handshake workflow.
 
 ---
 
-## 🛠️ Technology Stack
+## Key Features
+
+### 1. Multi-Campus Onboarding & Real Profile Data
+- **Open Email Support**: Students can sign up or sign in with any personal email (Gmail, Yahoo, Outlook) or institutional domain.
+- **College-First Registration**: Select your college from the built-in directory or enter a custom institution during sign-up.
+- **No Hardcoded Peers or Demo Listings**: Only real student accounts and verified user-submitted listings appear in the marketplace, peer skill matcher, and campus member views.
+- **Profile Setup Prompt**: Newly registered users are prompted via a modal (`ProfileSetupPromptModal`) to fill in their real roll number, department, academic year, section, bio, and skills rather than auto-filled placeholders.
+
+### 2. Campus Marketplace with Gemini Vision Verification
+- **Direct Price-Based Listings**: List and purchase textbooks, lab coats, drafting tools, and electronics priced directly in INR with condition grades and seller notes.
+- **Strict Image Verification**: Every listing requires an uploaded image or valid HTTP(S) image URL. Before publishing, the backend sends the image to the Gemini Vision API (`server/services/imageVerifier.js`) to confirm it genuinely matches the listing title and category, rejecting memes, blank photos, screenshots, and unrelated objects.
+- **Swappable Verification Provider**: Image moderation sits behind a single `verifyListingImage()` interface so a custom self-trained model can replace Gemini without changing controller logic.
+- **Buyer-Seller Pre-Purchase Chat**: Clicking **Buy Now** opens a dedicated 1-on-1 chat modal (`ItemChatModal`) tied to that listing so buyers and sellers can confirm condition, negotiate price, and pick a meetup spot before initiating the handshake.
+
+### 3. Real-Time 1-on-1 Direct Messaging
+- **Unified Messages Inbox (`/messages`)**: Manage all marketplace enquiries and mentor/peer direct messages in one real-time split inbox with search and filters (**All**, **Marketplace**, **Mentors/Peers**).
+- **Socket.io + REST Fallback**: Messages broadcast instantaneously over Socket.io (`join_direct_chat`, `send_direct_message`, `receive_direct_message`) with a 30 messages/minute throttle and automatic REST API fallback.
+- **Start New DMs**: Pick any matched peer or mentor from your campus to open a direct conversation.
+- **One-Click Handshake Launch**: Marketplace threads include a **Verify & Buy** button to move directly into the secure meetup screen.
+
+### 4. Same-College Peer Skill Exchange & Mentorship
+- **Authenticated Same-College Filtering**: `/api/v1/skills/match` requires authentication and returns only peers registered at the logged-in user's college.
+- **Search & Level Filters**: Filter mentors by subject or skill keyword (e.g., DBMS, React, DSA, Python) and experience level.
+- **Direct Messaging & Session Booking**: Message a mentor directly or schedule a 1-on-1 mentorship study room at a campus location.
+
+### 5. Real-Time Study Group Finder & Live Rooms
+- **Active Campus Sessions**: Browse or host subject-based study rooms tagged with subject codes and physical campus meetup spots (library pods, CS labs, courtyards).
+- **Live Room Chat**: Real-time group coordination powered by Socket.io (`join_study_room`, `send_message`, `receive_message`).
+
+### 6. Cryptographic Handshake Verification & Peer Ratings
+- **Dual-Mode Interface**: Switch cleanly between **Buyer (Verify)** and **Seller (Show Code)** views.
+- **CSPRNG OTP & Ephemeral QR Code**: Initiating a purchase generates a random 6-digit OTP (hashed with SHA-256) and a signed JWT QR payload with a 15-minute TTL countdown.
+- **Constant-Time Verification**: Server-side `crypto.timingSafeEqual` verifies the submitted OTP or QR payload with lockout protection after 5 failed attempts.
+- **Cancel Trade & Empty State**: Users with no active trade see a clear empty state instead of mock data, and active pending handshakes can be cancelled at any time.
+- **Post-Exchange Reviews**: After verification completes, buyers can submit star ratings, quick endorsement tags, and feedback that appear on peer profiles and unlock trust badges.
+
+### 7. Dark Grey Theme Toggle & Branding
+- **System-Aware Dark Mode**: Toggle between light mode (Ocean Sunset palette) and a dark grey surface theme via `ThemeToggle` in the navbar and landing page header. Preferences persist in `localStorage` (`cc_theme`).
+- **Custom Brand Identity**: Includes the CampusConnect icon (`public/campusconnect-icon.png`) rendered consistently across all pages via the reusable `BrandLogo` component.
+
+### 8. Fully Responsive Layout
+- Engineered for mobile phones (320px+), tablets, laptops, and wide desktops using Tailwind CSS v4 breakpoints and `dvh` viewport units.
+- Includes a mobile-friendly navigation menu with a compact scrollable tab bar, a master-detail toggle for the Messages inbox (with a Back button on screens narrower than `lg`), 320px-safe 6-box OTP inputs, horizontal scroll protection (`overflow-x: clip`), and scrollable full-height modals.
+
+---
+
+## Technology Stack
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Frontend Framework** | Next.js 16 (App Router with Turbopack), React 19, TypeScript |
-| **Styling & Icons** | Tailwind CSS v4, Lucide React Icons |
-| **Backend API** | Node.js, Express 5, RESTful architecture |
-| **Real-Time Communication** | Socket.io (WebSocket duplex channel for instant handshake synchronization) |
-| **Database & Persistence** | Dual-mode architecture: MongoDB / Mongoose with resilient In-Memory fallback store |
-| **Security & Cryptography** | Node.js `crypto` (`timingSafeEqual`, SHA-256 HMAC), Helmet, Express Rate Limit |
-| **Authentication** | Firebase Admin SDK integration with local token session bypass for mock development |
+| **Frontend Framework** | Next.js 16 (App Router, Turbopack), React 19, TypeScript |
+| **Styling & Icons** | Tailwind CSS v4, Lucide React |
+| **Backend API** | Node.js, Express 5 (REST API) |
+| **Real-Time Messaging** | Socket.io (study rooms, 1-on-1 DMs, handshake sync) |
+| **Database & Persistence** | MongoDB / Mongoose with automatic in-memory fallback store |
+| **AI Image Moderation** | Google Gemini Vision API (`gemini-3.5-flash-lite` default) |
+| **Security & Auth** | JWT, Node.js `crypto` (`randomInt`, SHA-256, `timingSafeEqual`), Helmet, Express Rate Limit, Firebase Admin SDK (with `MOCK_AUTH` mode) |
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
-[![Architecture diagram of yatharthasrivastava/campus_connect](https://gitdiagram.com/yatharthasrivastava/campus_connect/diagram.png)](https://gitdiagram.com/yatharthasrivastava/campus_connect?utm_source=readme&utm_medium=picture)
-
-```
+```text
 Campus_Connect/
-├── .github/                       # GitHub workflows and templates (if applicable)
-├── public/                        # Static assets, SVG graphics, and icons
-├── server/                        # Express backend engine
-│   ├── config/                    # Database (MongoDB) and Firebase Admin SDK configurations
-│   ├── controllers/               # Route handlers (auth, exchange, marketplace, user, karma)
-│   ├── middlewares/               # Token authentication, domain validation, rate limiting
-│   ├── models/                    # Mongoose schemas (User, Listing, Transaction, Rating)
-│   ├── routes/                    # API endpoints (/auth, /marketplace, /users, /exchange)
-│   ├── services/                  # Business logic (cryptoService, dual-mode storeService)
-│   ├── sockets/                   # Real-time WebSocket handlers
-│   ├── utils/                     # Standardized JSON response utilities
-│   └── server.js                  # Express and Socket.io bootstrap entry point
-├── src/                           # Next.js frontend application
-│   ├── app/                       # App Router pages ((auth), (dashboard), layout, globals.css)
-│   │   ├── (auth)/                # Login, register, profile setup
-│   │   ├── (dashboard)/           # Dashboard, marketplace, handshake, map, skills, study-groups
-│   │   └── page.tsx               # CampusConnect landing page
-│   ├── components/                # Reusable UI widgets (Navbar, AuthModal, KarmaModal)
-│   ├── context/                   # React Context providers (AuthContext, SocketContext)
-│   ├── lib/                       # API clients (Axios), college database, socket manager
-│   └── types/                     # Shared TypeScript interfaces
-├── tests/                         # Automated end-to-end and API integration tests
-│   └── e2e_verification.js        # Automated smoke test suite
-├── .env.example                   # Environment configuration template
-├── .gitignore                     # Repository exclusions (node_modules, .env, .next)
-├── IMPLEMENTATION_PLAN.md         # Phased system implementation roadmap & architecture spec
-├── next.config.ts                 # Next.js build configuration
-├── nodemon.json                   # Backend server auto-reload configuration
-├── package.json                   # Unified dependencies and operational scripts
-├── postcss.config.mjs             # PostCSS / Tailwind CSS pipeline configuration
-├── README.md                      # Project documentation and developer guide
-└── tsconfig.json                  # TypeScript compiler settings
+|-- public/
+|   `-- campusconnect-icon.png     # CampusConnect brand icon
+|-- server/
+|   |-- config/                    # MongoDB connection and Firebase Admin setup
+|   |-- controllers/               # auth, chat, exchange, marketplace, rating, skills, studyGroup, user
+|   |-- middlewares/               # JWT/Firebase auth middleware and rate limiters
+|   |-- models/                    # Mongoose schemas (User, Listing, StudySession, Transaction, Rating)
+|   |-- routes/                    # Express routers under /api/v1
+|   |-- services/
+|   |   |-- cryptoService.js       # CSPRNG OTP, SHA-256 hashing, timingSafeEqual, QR JWT
+|   |   |-- imageVerifier.js       # Gemini Vision marketplace image verification service
+|   |   `-- storeService.js        # Dual-mode MongoDB and in-memory persistence layer
+|   |-- sockets/                   # Socket.io room, DM, and handshake handlers
+|   |-- utils/                     # Standardized API response and email validation helpers
+|   `-- server.js                  # Express and Socket.io server entry point
+|-- src/
+|   |-- app/
+|   |   |-- (auth)/                # login, register, setup-profile pages
+|   |   |-- (dashboard)/           # dashboard, marketplace, messages, skills, study-groups, handshake, profile
+|   |   |-- globals.css            # Tailwind v4 setup, theme overrides, responsive utilities
+|   |   |-- layout.tsx             # Root layout, fonts, viewport config, providers
+|   |   `-- page.tsx               # Responsive landing page
+|   |-- components/                # BrandLogo, Navbar, ThemeToggle, AuthModal, ItemChatModal, ProfileSetupPromptModal
+|   |-- context/                   # AuthContext and ThemeContext
+|   |-- lib/                       # apiClient (Axios), colleges list, socket manager
+|   `-- types/                     # Shared TypeScript interfaces
+|-- tests/
+|   `-- e2e_verification.js        # End-to-end API smoke test script
+|-- .env.example                   # Environment variable template
+|-- next.config.ts                 # Next.js configuration (API rewrite proxy to port 5000)
+|-- nodemon.json                   # Backend auto-reload configuration
+|-- package.json                   # Unified dependencies and npm scripts
+|-- postcss.config.mjs             # PostCSS / Tailwind CSS configuration
+|-- tsconfig.json                  # TypeScript compiler configuration
+`-- README.md
 ```
 
 ---
 
-## ⚙️ Installation & Setup
+## Installation & Setup
 
 ### Prerequisites
-* **Node.js**: v18.0.0 or higher (v20+ recommended)
-* **npm**: v9.0.0 or higher
-* **Git**
+- Node.js v18 or higher (v20+ recommended)
+- npm v9 or higher
+- Git
 
 ### 1. Clone the Repository
 ```bash
@@ -109,99 +128,115 @@ cd Campus_Connect
 ```
 
 ### 2. Install Dependencies
-Install all unified frontend and backend dependencies using the root `package.json`:
 ```bash
 npm install
 ```
 
 ### 3. Configure Environment Variables
-Copy `.env.example` to create your local `.env` and `.env.local` files:
-```bash
-# Backend environment configuration
-cp .env.example .env
+Create `.env` (backend) and `.env.local` (frontend) based on `.env.example`:
 
-# Frontend environment configuration
+```bash
+cp .env.example .env
 cp .env.example .env.local
 ```
-
----
-
-## 🔐 Environment Variables
-
-The project includes pre-configured fallback values for local development out of the box. Create `.env` in the root directory:
 
 ```env
 # Server Configuration
 PORT=5000
 NODE_ENV=development
 
-# Database (Optional - falls back to resilient In-Memory Store if omitted)
+# Database (Optional - falls back to in-memory mode if omitted or placeholder)
 MONGODB_URI=mongodb://localhost:27017/campus_connect
 
-# Security
+# Authentication & Security
 JWT_SECRET=your_super_secret_jwt_key_here
-ALLOWED_DOMAINS=psit.ac.in,iitk.ac.in,hbtu.ac.in
+MOCK_AUTH=true
+ALLOWED_DOMAINS=psit.ac.in
 
-# Frontend URL (CORS)
+# CORS / Frontend URL
 FRONTEND_URL=http://localhost:3000
 
-# Client-Side API Endpoint (for .env.local)
+# Gemini Vision API (required for marketplace listing image verification)
+GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_MODEL=gemini-3.5-flash-lite
+
+# Client-Side Endpoints (.env.local)
 NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1
+NEXT_PUBLIC_SOCKET_URL=http://localhost:5000
+NEXT_PUBLIC_MOCK_AUTH=true
 ```
 
-> [!NOTE]
-> Never commit actual credentials, private keys, or `.env` files to source control. Only commit `.env.example`.
+> Do not commit `.env`, `.env.local`, private keys, or API secrets to version control. Only `.env.example` should be tracked.
 
 ---
 
-## 🏃 Running the Application
+## Running Locally
 
-You can run both the frontend and backend concurrently or independently from the project root.
+Start the backend and frontend in separate terminals from the repository root.
 
-### Run Next.js Frontend (Port 3000)
-```bash
-npm run dev
-# or
-npm run dev:frontend
-```
-Open [http://localhost:3000](http://localhost:3000) in your browser.
-
-### Run Express Backend (Port 5000)
-In a separate terminal:
+### Backend API & WebSocket Server (Port 5000)
 ```bash
 npm run dev:backend
 # or
 npm run dev:server
 ```
-Backend API will be live at [http://localhost:5000](http://localhost:5000) with WebSocket channel active.
+- API base URL: `http://localhost:5000/api/v1`
+- WebSocket server: `ws://localhost:5000`
+- Health check: `http://localhost:5000/health`
 
-### Health Check Endpoint
-To verify backend connectivity:
+### Frontend Dev Server (Port 3000)
 ```bash
-curl http://localhost:5000/health
+npm run dev:frontend
+# or
+npm run dev
 ```
-
-### Run Automated E2E Verification Tests
-To run the automated API and authentication flow test suite:
-```bash
-npm run test:e2e
-```
+- Local URL: `http://localhost:3000`
+- Requests to `/api/v1/*` are proxied to `http://localhost:5000/api/v1/*` via `next.config.ts`.
 
 ### Production Build
 ```bash
 npm run build
 npm run start
+npm run start:server
 ```
 
 ---
 
-## 🤝 Contributing & Guidelines
-1. Ensure all code conforms to TypeScript and ESLint standards (`npm run lint`).
-2. Follow zero-trust physical safety conventions for all exchange features.
-3. Test all cryptographic methods against `crypto.timingSafeEqual`.
+## API Overview
+
+| Module | Base Path | Highlights |
+| :--- | :--- | :--- |
+| **Auth** | `/api/v1/auth` | `POST /register`, `POST /login`, `POST /verify`, `GET /session` |
+| **Users** | `/api/v1/users` | `PATCH /profile`, `GET /leaderboard` (same-college peers), `GET /search`, `GET /transactions/my`, `GET /:userId` |
+| **Marketplace** | `/api/v1/marketplace` | `GET /` (filter by category/status), `POST /` (Gemini image verification), `GET /:id` |
+| **Chat** | `/api/v1/chat` | `GET /conversations`, `POST /conversations`, `GET /:roomId`, `POST /:roomId` |
+| **Skills** | `/api/v1/skills` | `GET /match` (authenticated, same-college matching) |
+| **Study Groups** | `/api/v1/study-groups` | `GET /`, `POST /` |
+| **Exchange** | `/api/v1/exchange` | `POST /initiate` (OTP + QR JWT), `POST /verify` (constant-time OTP/QR check with rate limit) |
+| **Ratings** | `/api/v1/ratings` | `POST /`, `GET /user/:userId` |
 
 ---
 
-## 📄 License
-This project is licensed under the ISC License.
+## Scripts
 
+| Command | Description |
+| :--- | :--- |
+| `npm run dev` / `npm run dev:frontend` | Start Next.js development server on port 3000 |
+| `npm run dev:backend` / `npm run dev:server` | Start Express + Socket.io backend with nodemon on port 5000 |
+| `npm run build` | Build Next.js production bundle |
+| `npm run start` | Start Next.js production server |
+| `npm run start:server` | Start Express backend without nodemon |
+| `npm run lint` | Run ESLint across the project |
+| `npm run test:e2e` | Run the end-to-end verification script against localhost:5000 |
+
+---
+
+## Contributing
+1. Keep TypeScript and ESLint checks clean (`npx tsc --noEmit`, `npm run lint`).
+2. Preserve constant-time verification (`crypto.timingSafeEqual`) for all handshake checks.
+3. Ensure new marketplace flows keep image verification enabled and do not reintroduce hardcoded user or listing data.
+
+---
+
+## License
+This project is licensed under the ISC License.

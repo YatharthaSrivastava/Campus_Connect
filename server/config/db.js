@@ -8,7 +8,7 @@ const connectDB = async () => {
   const uri = process.env.MONGODB_URI;
   if (!uri || uri.includes('<password>') || uri.includes('cluster0.mongodb.net')) {
     console.log('⚠️ No live MongoDB Atlas connection string configured in .env');
-    console.log('💡 CampusConnect is running in In-Memory / Resilient Fallback Mode with sample PSIT data.');
+    console.log('💡 CampusConnect is running in In-Memory / Resilient Fallback Mode.');
     return false;
   }
 
@@ -21,7 +21,7 @@ const connectDB = async () => {
     return true;
   } catch (error) {
     console.warn(`⚠️ MongoDB connection not available (${error.message}).`);
-    console.log('💡 CampusConnect is running in In-Memory / Resilient Fallback Mode with sample PSIT data.');
+    console.log('💡 CampusConnect is running in In-Memory / Resilient Fallback Mode.');
     return false;
   }
 };

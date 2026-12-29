@@ -21,9 +21,4 @@ const validateInstitutionalEmail = (email) => {
   return { valid: true, domain };
 };
 
-const extractDomain = (email) => {
-  if (!email || !email.includes('@')) return null;
-  return email.split('@')[1]?.toLowerCase().trim() || null;
-};
-
-module.exports = { validateInstitutionalEmail, extractDomain };
+module.exports = { validateInstitutionalEmail };

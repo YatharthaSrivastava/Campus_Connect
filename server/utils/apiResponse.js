@@ -19,18 +19,4 @@ const sendError = (res, message = 'An error occurred', statusCode = 500, errors 
   return res.status(statusCode).json(response);
 };
 
-const sendPaginated = (res, data, page, limit, total, message = 'Success') => {
-  return res.status(200).json({
-    success: true,
-    message,
-    data,
-    pagination: {
-      page: parseInt(page),
-      limit: parseInt(limit),
-      total,
-      pages: Math.ceil(total / limit),
-    },
-  });
-};
-
-module.exports = { sendSuccess, sendError, sendPaginated };
+module.exports = { sendSuccess, sendError };

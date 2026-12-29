@@ -7,11 +7,8 @@ import ThemeToggle from '@/components/ThemeToggle';
 import BrandLogo from '@/components/BrandLogo';
 import {
   Package,
-  GraduationCap,
   BookOpen,
   ShieldCheck,
-  MapPin,
-  Zap,
   Users,
   Search,
   Building2,

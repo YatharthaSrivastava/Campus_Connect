@@ -178,18 +178,6 @@ const StoreService = {
     return newListing;
   },
 
-  async updateListing(id, updates) {
-    if (getIsConnected()) {
-      return await Listing.findByIdAndUpdate(id, { $set: updates }, { new: true });
-    }
-    const idx = memoryListings.findIndex((l) => l._id.toString() === id.toString());
-    if (idx !== -1) {
-      memoryListings[idx] = { ...memoryListings[idx], ...updates };
-      return memoryListings[idx];
-    }
-    return null;
-  },
-
   // Study Sessions
   async getStudySessions() {
     if (getIsConnected()) {
@@ -332,7 +320,7 @@ const StoreService = {
         listingTitle,
         listingPrice,
         lastMessage: lastMessage || '',
-        lastMessageAt: lastMessage ? now : now,
+        lastMessageAt: now,
         createdAt: now,
       };
       memoryConversations.unshift(conv);

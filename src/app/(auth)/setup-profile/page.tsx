@@ -5,7 +5,7 @@ import { useAuth } from '@/context/AuthContext';
 import { userAPI } from '@/lib/apiClient';
 import Link from 'next/link';
 import { COLLEGES } from '@/lib/colleges';
-import { Lock, AlertCircle, Zap } from 'lucide-react';
+import { Lock, AlertCircle } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
 
 const DEPARTMENTS = [

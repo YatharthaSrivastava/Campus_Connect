@@ -49,9 +49,6 @@ export const authAPI = {
 
   register: (data: { email: string; fullName: string; department?: string; collegeName?: string }) =>
     apiClient.post('/auth/register', data),
-
-  validateDomain: (email: string) =>
-    apiClient.post('/auth/validate-domain', { email }),
 };
 
 // ── Marketplace Endpoints ───────────────────────────────────────────────────

@@ -7,7 +7,7 @@ const {
   getLeaderboard,
   getMyTransactions,
 } = require('../controllers/userController');
-const { authenticate, requireCompleteProfile } = require('../middlewares/authMiddleware');
+const { authenticate } = require('../middlewares/authMiddleware');
 
 // All user routes require authentication
 router.use(authenticate);
@@ -15,7 +15,7 @@ router.use(authenticate);
 router.patch('/profile', updateProfile);
 router.get('/leaderboard', getLeaderboard);
 router.get('/transactions/my', getMyTransactions);
-router.get('/search', requireCompleteProfile, searchUsers);
+router.get('/search', searchUsers);
 router.get('/:userId', getUserById);
 router.get('/:userId/profile', getUserById);
 

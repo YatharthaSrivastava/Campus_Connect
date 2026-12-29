@@ -3,7 +3,6 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { userAPI } from '@/lib/apiClient';
-import { getCollegeShortName } from '@/lib/colleges';
 
 interface CommunityPeer {
   _id: string;
@@ -21,7 +20,6 @@ export default function DashboardPage() {
   const [loadingMembers, setLoadingMembers] = useState(true);
 
   const collegeDisplay = user?.collegeName || 'Pranveer Singh Institute of Technology (PSIT), Kanpur';
-  const collegeShort = getCollegeShortName(collegeDisplay);
 
   useEffect(() => {
     async function fetchMembers() {

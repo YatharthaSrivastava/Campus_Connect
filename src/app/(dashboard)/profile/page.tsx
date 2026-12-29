@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { userAPI, ratingsAPI } from '@/lib/apiClient';
 import {
-  GraduationCap,
   ShieldCheck,
   Lightbulb,
   Star,
@@ -14,7 +13,6 @@ import {
   Package,
   Lock,
   CheckCircle2,
-  Zap,
 } from 'lucide-react';
 
 interface TransactionItem {
@@ -36,7 +34,7 @@ interface PeerReview {
 }
 
 export default function ProfilePage() {
-  const { user, refreshUser } = useAuth();
+  const { user } = useAuth();
 
   const [transactions, setTransactions] = useState<TransactionItem[]>([]);
   const [reviews, setReviews] = useState<PeerReview[]>([]);
