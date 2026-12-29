@@ -196,28 +196,28 @@ export default function MarketplacePage() {
       {/* ── Top Header ────────────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-200">
         <div>
-          <h1 className="text-3xl font-extrabold text-[#005F73] tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#005F73] tracking-tight">
             Inter-Campus Marketplace
           </h1>
-          <p className="text-sm text-[#334155] mt-1 font-medium">
+          <p className="text-xs sm:text-sm text-[#334155] mt-1 font-medium">
             Verified peer-to-peer exchange for textbooks, lab kits, drafters, and calculators across all colleges.
           </p>
         </div>
 
         <button
           onClick={() => setShowModal(true)}
-          className="px-5 py-2.5 bg-[#005F73] hover:bg-[#0A9396] text-white font-bold rounded-2xl transition shadow-xs flex items-center justify-center gap-2 cursor-pointer self-start sm:self-auto"
+          className="w-full sm:w-auto px-5 py-2.5 bg-[#005F73] hover:bg-[#0A9396] text-white font-bold rounded-2xl transition shadow-xs flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
         >
           <span>＋</span> List Item for Sale
         </button>
       </div>
 
       {/* ── Search & Filter Controls ──────────────────────────────────── */}
-      <div className="bg-white rounded-3xl p-4 border border-gray-200 shadow-xs space-y-3">
+      <div className="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 border border-gray-200 shadow-xs space-y-3">
         {/* Search input */}
         <div className="flex flex-col sm:flex-row gap-3">
-          <div className="flex-1 relative">
-            <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-3.5" />
+          <div className="flex-1 relative min-w-0">
+            <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-3" />
             <input
               type="text"
               placeholder="Search textbooks, drafters, calculators, notes, editions..."
@@ -228,12 +228,12 @@ export default function MarketplacePage() {
           </div>
 
           {/* Status selector */}
-          <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl">
+          <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl overflow-x-auto scrollbar-hide shrink-0">
             {(['all', 'active', 'sold'] as const).map((s) => (
               <button
                 key={s}
                 onClick={() => setStatusFilter(s)}
-                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition capitalize cursor-pointer ${
+                className={`flex-1 sm:flex-none px-3 py-1.5 text-xs font-bold rounded-lg transition capitalize cursor-pointer whitespace-nowrap ${
                   statusFilter === s
                     ? 'bg-white text-[#005F73] shadow-xs'
                     : 'text-gray-500 hover:text-gray-900'
@@ -246,7 +246,7 @@ export default function MarketplacePage() {
         </div>
 
         {/* Category Pills */}
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
           {categories.map((cat) => (
             <button
               key={cat.id}
@@ -265,27 +265,27 @@ export default function MarketplacePage() {
 
       {/* ── Listings Grid ─────────────────────────────────────────────── */}
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {[1, 2, 3].map((n) => (
-            <div key={n} className="bg-white rounded-3xl h-72 p-6 border border-gray-200 animate-pulse" />
+            <div key={n} className="bg-white rounded-2xl sm:rounded-3xl h-72 p-6 border border-gray-200 animate-pulse" />
           ))}
         </div>
       ) : filteredListings.length === 0 ? (
-        <div className="text-center py-16 bg-white rounded-3xl border border-gray-200 space-y-3">
+        <div className="text-center py-12 sm:py-16 px-4 bg-white rounded-2xl sm:rounded-3xl border border-gray-200 space-y-3">
           <div className="w-12 h-12 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto text-gray-400">
             <Package className="w-6 h-6" />
           </div>
-          <h3 className="text-lg font-bold text-gray-700">No items match your criteria</h3>
+          <h3 className="text-base sm:text-lg font-bold text-gray-700">No items match your criteria</h3>
           <p className="text-xs text-gray-400">Try changing the category or search terms, or be the first to list!</p>
           <button
             onClick={() => setShowModal(true)}
-            className="px-4 py-2 bg-[#005F73] text-white text-xs font-bold rounded-xl"
+            className="px-4 py-2 bg-[#005F73] text-white text-xs font-bold rounded-xl cursor-pointer"
           >
             ＋ List An Item
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {filteredListings.map((item) => {
             const hasImage = item.images && item.images.length > 0 && item.images[0];
             const collegeLabel = getCollegeShortName(item.collegeName);
@@ -417,18 +417,18 @@ export default function MarketplacePage() {
 
       {/* ── Item Detail Modal ─────────────────────────────────────────── */}
       {detailItem && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 animate-in fade-in max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-start border-b pb-3">
-              <div>
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-lg w-full p-4 sm:p-6 shadow-2xl space-y-4 animate-in fade-in max-h-[92dvh] overflow-y-auto">
+            <div className="flex justify-between items-start gap-2 border-b pb-3">
+              <div className="min-w-0">
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E9D8A6] text-[#334155] uppercase">
                   {detailItem.category.replace('_', ' ')}
                 </span>
-                <h2 className="text-xl font-black text-[#005F73] mt-1">{detailItem.title}</h2>
+                <h2 className="text-lg sm:text-xl font-black text-[#005F73] mt-1 break-words">{detailItem.title}</h2>
               </div>
               <button
                 onClick={() => setDetailItem(null)}
-                className="text-gray-400 hover:text-gray-600 font-bold text-lg cursor-pointer"
+                className="text-gray-400 hover:text-gray-600 font-bold text-lg cursor-pointer shrink-0 p-1"
               >
                 ✕
               </button>
@@ -436,7 +436,7 @@ export default function MarketplacePage() {
 
             {/* Product Photo */}
             {detailItem.images && detailItem.images.length > 0 && (
-              <div className="h-56 rounded-2xl overflow-hidden border border-gray-200">
+              <div className="h-44 sm:h-56 rounded-2xl overflow-hidden border border-gray-200">
                 <img
                   src={detailItem.images[0]}
                   alt={detailItem.title}
@@ -536,16 +536,16 @@ export default function MarketplacePage() {
 
       {/* ── Create Listing Modal ──────────────────────────────────────── */}
       {showModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 animate-in fade-in max-h-[92vh] overflow-y-auto">
-            <div className="flex justify-between items-center border-b pb-3">
-              <div>
-                <h2 className="text-xl font-black text-[#005F73]">List Item for Sale</h2>
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-lg w-full p-4 sm:p-6 shadow-2xl space-y-4 animate-in fade-in max-h-[92dvh] overflow-y-auto">
+            <div className="flex justify-between items-start gap-2 border-b pb-3">
+              <div className="min-w-0">
+                <h2 className="text-lg sm:text-xl font-black text-[#005F73]">List Item for Sale</h2>
                 <p className="text-xs text-gray-400">Images are strictly verified to match the object you list</p>
               </div>
               <button
                 onClick={() => { setShowModal(false); setListingError(''); }}
-                className="text-gray-400 hover:text-gray-600 font-bold text-lg cursor-pointer"
+                className="text-gray-400 hover:text-gray-600 font-bold text-lg cursor-pointer shrink-0 p-1"
               >
                 ✕
               </button>
@@ -572,7 +572,7 @@ export default function MarketplacePage() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-[#334155] mb-1">
                     Category *
@@ -620,20 +620,20 @@ export default function MarketplacePage() {
                       placeholder="Paste image URL (or upload below)..."
                       value={imageUrl}
                       onChange={(e) => setImageUrl(e.target.value)}
-                      className="flex-1 px-3 py-2 bg-white border border-gray-200 rounded-xl text-xs outline-none focus:border-[#005F73]"
+                      className="flex-1 min-w-0 px-3 py-2 bg-white border border-gray-200 rounded-xl text-xs outline-none focus:border-[#005F73]"
                     />
                     {imageUrl && (
                       <button
                         type="button"
                         onClick={() => setImageUrl('')}
-                        className="px-2.5 py-1 text-xs text-red-500 font-bold hover:bg-red-50 rounded-lg"
+                        className="px-2.5 py-1 text-xs text-red-500 font-bold hover:bg-red-50 rounded-lg shrink-0"
                       >
                         Clear
                       </button>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <label className="px-3 py-1.5 bg-white border border-gray-300 rounded-xl text-xs font-bold text-[#334155] hover:bg-gray-100 cursor-pointer shadow-2xs">
                       Upload Photo from Device
                       <input

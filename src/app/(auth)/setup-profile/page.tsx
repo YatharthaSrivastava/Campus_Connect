@@ -183,17 +183,17 @@ export default function SetupProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#faf8f5] py-8 px-4 text-[#001219]">
+    <div className="min-h-dvh bg-[#faf8f5] py-6 sm:py-8 px-3 sm:px-4 text-[#001219]">
       <div className="max-w-2xl mx-auto">
-        <div className="text-center mb-8 flex flex-col items-center">
+        <div className="text-center mb-6 sm:mb-8 flex flex-col items-center">
           <BrandLogo size="lg" className="mb-2" />
-          <h1 className="text-2xl font-black text-[#005F73] mt-2">Complete Your Profile</h1>
-          <p className="text-gray-500 text-sm mt-1">
+          <h1 className="text-xl sm:text-2xl font-black text-[#005F73] mt-2">Complete Your Profile</h1>
+          <p className="text-gray-500 text-xs sm:text-sm mt-1">
             Welcome, <strong>{user?.fullName || 'Student'}</strong>! Let&apos;s get your campus profile ready.
           </p>
         </div>
 
-        <div className="bg-white rounded-3xl shadow-xl p-8 border border-gray-100">
+        <div className="bg-white rounded-2xl sm:rounded-3xl shadow-xl p-5 sm:p-8 border border-gray-100">
           {error && (
             <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-2xl text-sm text-[#BB3E03] font-semibold flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
@@ -343,12 +343,12 @@ export default function SetupProfilePage() {
                   onChange={(e) => setCustomSkillOffer(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addCustomSkill('offer'))}
                   placeholder="Add custom skill..."
-                  className="flex-1 px-3 py-2 border border-gray-200 rounded-xl text-sm outline-none focus:border-[#0A9396] bg-gray-50/70"
+                  className="flex-1 min-w-0 px-3 py-2 border border-gray-200 rounded-xl text-sm outline-none focus:border-[#0A9396] bg-gray-50/70"
                 />
                 <button
                   type="button"
                   onClick={() => addCustomSkill('offer')}
-                  className="px-4 py-2 bg-[#E9D8A6] text-[#001219] rounded-xl text-sm font-bold hover:bg-[#E9D8A6]/80 transition cursor-pointer"
+                  className="px-4 py-2 bg-[#E9D8A6] text-[#001219] rounded-xl text-sm font-bold hover:bg-[#E9D8A6]/80 transition cursor-pointer shrink-0"
                 >
                   Add
                 </button>
@@ -386,12 +386,12 @@ export default function SetupProfilePage() {
                   onChange={(e) => setCustomSkillNeed(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addCustomSkill('need'))}
                   placeholder="Add custom skill..."
-                  className="flex-1 px-3 py-2 border border-gray-200 rounded-xl text-sm outline-none focus:border-[#0A9396] bg-gray-50/70"
+                  className="flex-1 min-w-0 px-3 py-2 border border-gray-200 rounded-xl text-sm outline-none focus:border-[#0A9396] bg-gray-50/70"
                 />
                 <button
                   type="button"
                   onClick={() => addCustomSkill('need')}
-                  className="px-4 py-2 bg-[#E9D8A6] text-[#001219] rounded-xl text-sm font-bold hover:bg-[#E9D8A6]/80 transition cursor-pointer"
+                  className="px-4 py-2 bg-[#E9D8A6] text-[#001219] rounded-xl text-sm font-bold hover:bg-[#E9D8A6]/80 transition cursor-pointer shrink-0"
                 >
                   Add
                 </button>

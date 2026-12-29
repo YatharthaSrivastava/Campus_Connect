@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
@@ -11,6 +11,15 @@ export const metadata: Metadata = {
   title: 'CampusConnect — Peer-to-Peer Campus Exchange',
   description:
     'Buy, sell, and exchange academic resources. Find study groups and peer mentors across campus.',
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#faf8f5' },
+    { media: '(prefers-color-scheme: dark)', color: '#121212' },
+  ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

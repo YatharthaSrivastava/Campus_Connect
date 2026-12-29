@@ -296,16 +296,16 @@ export default function HandshakePage() {
 
   if (!activeTx) {
     return (
-      <div className="max-w-xl mx-auto py-16">
-        <div className="bg-white rounded-3xl border border-gray-200 p-8 text-center shadow-xs space-y-4">
-          <div className="w-16 h-16 rounded-2xl bg-[#005F73]/10 text-[#005F73] flex items-center justify-center mx-auto">
-            <ShieldCheck className="w-8 h-8" />
+      <div className="max-w-xl mx-auto py-8 sm:py-16">
+        <div className="bg-white rounded-2xl sm:rounded-3xl border border-gray-200 p-6 sm:p-8 text-center shadow-xs space-y-4">
+          <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#005F73]/10 text-[#005F73] flex items-center justify-center mx-auto">
+            <ShieldCheck className="w-7 h-7 sm:w-8 sm:h-8" />
           </div>
-          <h1 className="text-2xl font-extrabold text-[#005F73]">No Active Handshake</h1>
-          <p className="text-sm text-gray-500 max-w-md mx-auto">
+          <h1 className="text-xl sm:text-2xl font-extrabold text-[#005F73]">No Active Handshake</h1>
+          <p className="text-xs sm:text-sm text-gray-500 max-w-md mx-auto">
             You don&apos;t have any ongoing trade right now. Start a purchase from the Marketplace and chat with the seller — your verification code will appear here once you click <strong>Verify &amp; Buy</strong>.
           </p>
-          <div className="flex justify-center gap-3 pt-2">
+          <div className="flex flex-col sm:flex-row justify-center gap-2.5 sm:gap-3 pt-2">
             <Link
               href="/marketplace"
               className="px-5 py-2.5 bg-[#005F73] hover:bg-[#0A9396] text-white text-xs font-bold rounded-xl transition"
@@ -325,14 +325,14 @@ export default function HandshakePage() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6 pb-12">
+    <div className="max-w-3xl mx-auto space-y-5 sm:space-y-6 pb-8 sm:pb-12">
       {/* Header */}
       <div className="text-center space-y-2">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0A9396]/10 text-[#005F73] text-xs font-bold border border-[#0A9396]/20">
-          <ShieldCheck className="w-4 h-4 text-[#0A9396]" />
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0A9396]/10 text-[#005F73] text-[11px] sm:text-xs font-bold border border-[#0A9396]/20">
+          <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#0A9396] shrink-0" />
           <span>Zero-Trust Physical Meetup Protocol</span>
         </div>
-        <h1 className="text-3xl font-extrabold text-[#005F73] tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#005F73] tracking-tight">
           Secure Handshake Verification
         </h1>
         <p className="text-xs sm:text-sm text-[#334155] max-w-lg mx-auto">
@@ -342,49 +342,49 @@ export default function HandshakePage() {
 
       {/* Role Toggle Switcher */}
       {!isSuccess && (
-        <div className="bg-white p-1.5 rounded-2xl border border-gray-200 shadow-xs flex max-w-md mx-auto">
+        <div className="bg-white p-1.5 rounded-2xl border border-gray-200 shadow-xs flex flex-col sm:flex-row gap-1 sm:gap-0 max-w-md mx-auto">
           <button
             type="button"
             onClick={() => setRole('buyer')}
-            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+            className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-extrabold transition cursor-pointer ${
               role === 'buyer'
                 ? 'bg-[#005F73] text-white shadow-sm'
                 : 'text-gray-600 hover:text-[#005F73]'
             }`}
           >
-            <KeyRound className="w-4 h-4" />
+            <KeyRound className="w-4 h-4 shrink-0" />
             <span>I Am The Buyer (Verify)</span>
           </button>
           <button
             type="button"
             onClick={() => setRole('seller')}
-            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+            className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-extrabold transition cursor-pointer ${
               role === 'seller'
                 ? 'bg-[#0A9396] text-white shadow-sm'
                 : 'text-gray-600 hover:text-[#0A9396]'
             }`}
           >
-            <QrCode className="w-4 h-4" />
+            <QrCode className="w-4 h-4 shrink-0" />
             <span>I Am The Seller (Show Code)</span>
           </button>
         </div>
       )}
 
       {/* Active Exchange Details Header Card */}
-      <div className="bg-white rounded-3xl border border-gray-200 p-6 shadow-xs space-y-4">
+      <div className="bg-white rounded-2xl sm:rounded-3xl border border-gray-200 p-4 sm:p-6 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-100">
-          <div className="space-y-1">
+          <div className="space-y-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#faf8f5] text-[#005F73] border border-[#0A9396]/30">
+              <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#faf8f5] text-[#005F73] border border-[#0A9396]/30 break-all">
                 {activeTx?.transactionId}
               </span>
               <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                 ● Awaiting In-Person Verification
               </span>
             </div>
-            <h2 className="text-lg font-bold text-gray-900">{activeTx?.listingTitle}</h2>
+            <h2 className="text-base sm:text-lg font-bold text-gray-900 break-words">{activeTx?.listingTitle}</h2>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center justify-between sm:justify-end gap-4 flex-wrap shrink-0">
             <div className="text-left sm:text-right">
               <span className="text-[11px] text-gray-500 font-semibold block uppercase tracking-wider">
                 Settlement Value
@@ -455,39 +455,39 @@ export default function HandshakePage() {
       </div>
 
       {/* ── Main Exchange Interaction Box ───────────────────────────── */}
-      <div className="bg-white rounded-3xl border border-gray-200 p-6 sm:p-8 shadow-sm">
+      <div className="bg-white rounded-2xl sm:rounded-3xl border border-gray-200 p-4 sm:p-6 md:p-8 shadow-sm">
         {/* 1. SUCCESS STATE WITH CELEBRATION & RATING */}
         {isSuccess ? (
-          <div className="py-6 space-y-6 animate-in fade-in">
+          <div className="py-4 sm:py-6 space-y-6 animate-in fade-in">
             <div className="text-center space-y-3">
-              <div className="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-3xl flex items-center justify-center mx-auto shadow-inner">
-                <CheckCircle2 className="w-12 h-12 text-emerald-600" />
+              <div className="w-16 h-16 sm:w-20 sm:h-20 bg-emerald-100 text-emerald-600 rounded-3xl flex items-center justify-center mx-auto shadow-inner">
+                <CheckCircle2 className="w-10 h-10 sm:w-12 sm:h-12 text-emerald-600" />
               </div>
-              <h2 className="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight">
+              <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-gray-900 tracking-tight">
                 Exchange Verified & Settled!
               </h2>
               <p className="text-xs sm:text-sm text-gray-600 max-w-md mx-auto">{statusMessage}</p>
 
               {/* Purchase Confirmed Badge */}
-              <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#E9D8A6] to-[#faf8f5] text-[#005F73] font-black text-sm border border-[#0A9396]/30 shadow-xs">
+              <div className="inline-flex items-center gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-2xl bg-gradient-to-r from-[#E9D8A6] to-[#faf8f5] text-[#005F73] font-black text-xs sm:text-sm border border-[#0A9396]/30 shadow-xs">
                 <Sparkles className="w-4 h-4 text-[#BB3E03]" />
                 <span>Purchase Verified · ₹{activeTx?.price || 0}</span>
               </div>
             </div>
 
             {/* Cryptographic Digital Receipt */}
-            <div className="p-4 bg-gray-50 rounded-2xl border border-gray-200 text-xs font-mono space-y-1.5 text-gray-600">
-              <div className="flex justify-between">
+            <div className="p-3.5 sm:p-4 bg-gray-50 rounded-2xl border border-gray-200 text-[11px] sm:text-xs font-mono space-y-2 sm:space-y-1.5 text-gray-600">
+              <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-2">
                 <span>DIGITAL TRANSACTION HASH:</span>
-                <span className="font-bold text-gray-900 truncate max-w-[200px]">
+                <span className="font-bold text-gray-900 break-all sm:truncate sm:max-w-[240px]">
                   {activeTx?.hashSignature}
                 </span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-2">
                 <span>VERIFICATION ALGORITHM:</span>
                 <span className="font-bold text-emerald-700">crypto.timingSafeEqual (Constant-Time)</span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-2">
                 <span>TIMESTAMP:</span>
                 <span className="font-bold text-gray-900">{new Date().toLocaleString()}</span>
               </div>
@@ -631,7 +631,7 @@ export default function HandshakePage() {
 
             {/* Modern 6-Box Discrete OTP Input */}
             <form onSubmit={handleManualVerify} className="space-y-6">
-              <div className="flex justify-center gap-2 sm:gap-3" onPaste={handlePaste}>
+              <div className="flex justify-center gap-1.5 sm:gap-3" onPaste={handlePaste}>
                 {otpDigits.map((digit, idx) => (
                   <input
                     key={idx}
@@ -645,7 +645,7 @@ export default function HandshakePage() {
                     value={digit}
                     onChange={(e) => handleDigitChange(idx, e.target.value)}
                     onKeyDown={(e) => handleKeyDown(idx, e)}
-                    className="w-12 h-14 sm:w-14 sm:h-16 text-center font-mono text-2xl sm:text-3xl font-extrabold bg-gray-50 border-2 border-gray-300 focus:border-[#005F73] focus:bg-white rounded-2xl outline-none transition-all shadow-inner focus:ring-4 focus:ring-[#0A9396]/20"
+                    className="w-10 h-12 sm:w-14 sm:h-16 text-center font-mono text-xl sm:text-3xl font-extrabold bg-gray-50 border-2 border-gray-300 focus:border-[#005F73] focus:bg-white rounded-xl sm:rounded-2xl outline-none transition-all shadow-inner focus:ring-4 focus:ring-[#0A9396]/20"
                     placeholder="•"
                   />
                 ))}
@@ -720,11 +720,11 @@ export default function HandshakePage() {
               </div>
 
               {/* Large Dynamic 6-Digit OTP */}
-              <div className="flex flex-col items-center justify-center p-6 bg-[#faf8f5] rounded-2xl border border-[#0A9396]/30 text-center space-y-3">
+              <div className="flex flex-col items-center justify-center p-4 sm:p-6 bg-[#faf8f5] rounded-2xl border border-[#0A9396]/30 text-center space-y-3">
                 <span className="text-xs font-bold text-gray-600 uppercase tracking-wider">
                   Or Read Aloud 6-Digit Code
                 </span>
-                <div className="font-mono text-4xl sm:text-5xl font-black tracking-widest text-[#005F73] bg-white px-6 py-3 rounded-2xl border border-[#0A9396]/30 shadow-sm">
+                <div className="font-mono text-3xl sm:text-5xl font-black tracking-[0.18em] sm:tracking-widest text-[#005F73] bg-white px-4 sm:px-6 py-2.5 sm:py-3 rounded-2xl border border-[#0A9396]/30 shadow-sm max-w-full">
                   {activeTx?.otp || '482910'}
                 </div>
 
@@ -777,8 +777,8 @@ export default function HandshakePage() {
 
       {/* ── Interactive QR Scanner Simulator Modal ───────────────────── */}
       {isScannerOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-5 border border-gray-200 shadow-2xl relative overflow-hidden animate-in zoom-in-95">
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-md w-full p-4 sm:p-6 space-y-4 sm:space-y-5 border border-gray-200 shadow-2xl relative overflow-hidden animate-in zoom-in-95 max-h-[92dvh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-gray-100">
               <div className="flex items-center gap-2">
                 <Camera className="w-5 h-5 text-[#005F73]" />

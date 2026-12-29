@@ -94,29 +94,29 @@ export default function ProfilePage() {
   return (
     <div className="max-w-5xl mx-auto space-y-6">
       {/* ── Profile Header Card ─────────────────────────────────────── */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-200 shadow-sm relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-gradient-to-br from-[#005F73]/10 to-[#0A9396]/10 rounded-full blur-2xl pointer-events-none" />
+      <div className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 border border-gray-200 shadow-sm relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-56 h-56 sm:w-80 sm:h-80 bg-gradient-to-br from-[#005F73]/10 to-[#0A9396]/10 rounded-full blur-2xl pointer-events-none" />
 
-        <div className="relative flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-          <div className="flex items-center gap-4">
-            <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-[#005F73] to-[#0A9396] text-white flex items-center justify-center font-black text-3xl shadow-md">
+        <div className="relative flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-6">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0 w-full sm:w-auto">
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-[#005F73] to-[#0A9396] text-white flex items-center justify-center font-black text-2xl sm:text-3xl shadow-md shrink-0">
               {user?.fullName?.[0]?.toUpperCase() || 'P'}
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-black text-[#005F73]">{user?.fullName || 'Student'}</h1>
-                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#0A9396]/15 text-[#005F73] border border-[#0A9396]/30">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-xl sm:text-2xl font-black text-[#005F73] break-words">{user?.fullName || 'Student'}</h1>
+                <span className="text-[11px] sm:text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#0A9396]/15 text-[#005F73] border border-[#0A9396]/30 shrink-0">
                   ✓ Verified
                 </span>
               </div>
-              <p className="text-xs text-gray-500 mt-0.5">
+              <p className="text-xs text-gray-500 mt-0.5 break-all sm:break-normal">
                 {user?.email}
                 {user?.department ? ` · ${user.department}` : ''}
                 {user?.academicYear ? ` · Year ${user.academicYear}` : ''}
                 {user?.section ? ` · Sec ${user.section}` : ''}
               </p>
               {user?.collegeId && (
-                <span className="inline-block mt-1 font-mono text-xs bg-gray-100 text-gray-700 px-2 py-0.5 rounded-md font-bold">
+                <span className="inline-block mt-1 font-mono text-xs bg-gray-100 text-gray-700 px-2 py-0.5 rounded-md font-bold break-all">
                   Roll: {user.collegeId}
                 </span>
               )}
@@ -124,10 +124,10 @@ export default function ProfilePage() {
           </div>
 
           {/* Quick Actions */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 w-full sm:w-auto shrink-0">
             <Link
               href="/setup-profile"
-              className="px-4 py-3 bg-[#005F73] hover:bg-[#0A9396] text-white text-xs font-bold rounded-2xl transition shadow-xs flex items-center gap-1.5 cursor-pointer"
+              className="w-full sm:w-auto px-4 py-2.5 sm:py-3 bg-[#005F73] hover:bg-[#0A9396] text-white text-xs font-bold rounded-2xl transition shadow-xs flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <Edit3 className="w-3.5 h-3.5" />
               <span>Edit Profile</span>
@@ -137,17 +137,17 @@ export default function ProfilePage() {
 
         {/* Bio */}
         {user?.bio && (
-          <div className="mt-5 pt-4 border-t border-gray-100 text-xs text-[#334155] leading-relaxed">
+          <div className="mt-5 pt-4 border-t border-gray-100 text-xs text-[#334155] leading-relaxed break-words">
             &ldquo;{user.bio}&rdquo;
           </div>
         )}
       </div>
 
       {/* ── Tabs Navigation ─────────────────────────────────────────── */}
-      <div className="flex bg-white rounded-2xl p-1.5 border border-gray-200 shadow-xs max-w-md">
+      <div className="flex bg-white rounded-2xl p-1 sm:p-1.5 border border-gray-200 shadow-xs w-full sm:max-w-md overflow-x-auto scrollbar-hide">
         <button
           onClick={() => setActiveTab('overview')}
-          className={`flex-1 py-2 text-xs font-bold rounded-xl transition cursor-pointer ${
+          className={`flex-1 py-2 px-2 text-[11px] sm:text-xs font-bold rounded-xl transition cursor-pointer whitespace-nowrap ${
             activeTab === 'overview'
               ? 'bg-[#005F73] text-white shadow-xs'
               : 'text-[#334155] hover:bg-gray-100'
@@ -157,7 +157,7 @@ export default function ProfilePage() {
         </button>
         <button
           onClick={() => setActiveTab('history')}
-          className={`flex-1 py-2 text-xs font-bold rounded-xl transition cursor-pointer ${
+          className={`flex-1 py-2 px-2 text-[11px] sm:text-xs font-bold rounded-xl transition cursor-pointer whitespace-nowrap ${
             activeTab === 'history'
               ? 'bg-[#005F73] text-white shadow-xs'
               : 'text-[#334155] hover:bg-gray-100'
@@ -167,7 +167,7 @@ export default function ProfilePage() {
         </button>
         <button
           onClick={() => setActiveTab('reviews')}
-          className={`flex-1 py-2 text-xs font-bold rounded-xl transition cursor-pointer ${
+          className={`flex-1 py-2 px-2 text-[11px] sm:text-xs font-bold rounded-xl transition cursor-pointer whitespace-nowrap ${
             activeTab === 'reviews'
               ? 'bg-[#005F73] text-white shadow-xs'
               : 'text-[#334155] hover:bg-gray-100'
@@ -245,12 +245,12 @@ export default function ProfilePage() {
           </div>
 
           {/* Badges Grid (Full width) */}
-          <div className="md:col-span-2 bg-white rounded-3xl p-6 border border-gray-200 shadow-xs space-y-4">
+          <div className="md:col-span-2 bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-gray-200 shadow-xs space-y-4">
             <h2 className="font-extrabold text-[#005F73] text-base flex items-center gap-2">
-              <Award className="w-5 h-5 text-[#005F73]" />
+              <Award className="w-5 h-5 text-[#005F73] shrink-0" />
               <span>Campus Badges & Trust Accreditations</span>
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
               {badges.map((b) => {
                 const Icon = b.icon;
                 return (
@@ -288,8 +288,8 @@ export default function ProfilePage() {
 
       {/* ── Tab Content: History ────────────────────────────────────── */}
       {activeTab === 'history' && (
-        <div className="bg-white rounded-3xl p-6 border border-gray-200 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+        <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-gray-200 shadow-xs space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100">
             <h2 className="font-extrabold text-[#005F73] text-base flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-[#005F73]" />
               <span>Verified Handshake History</span>
@@ -318,7 +318,7 @@ export default function ProfilePage() {
           ) : (
             <div className="divide-y divide-gray-100">
               {transactions.map((tx) => (
-                <div key={tx._id} className="py-3 flex items-center justify-between">
+                <div key={tx._id} className="py-3 flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-xs font-bold text-gray-700">
@@ -345,7 +345,7 @@ export default function ProfilePage() {
 
       {/* ── Tab Content: Reviews ────────────────────────────────────── */}
       {activeTab === 'reviews' && (
-        <div className="bg-white rounded-3xl p-6 border border-gray-200 shadow-xs space-y-4">
+        <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-gray-200 shadow-xs space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-gray-100">
             <div>
               <h2 className="font-extrabold text-[#005F73] text-base flex items-center gap-2">

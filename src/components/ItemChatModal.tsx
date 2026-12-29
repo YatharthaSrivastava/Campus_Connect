@@ -172,13 +172,13 @@ export default function ItemChatModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4"
       style={{ backgroundColor: 'rgba(0, 18, 25, 0.72)', backdropFilter: 'blur(6px)' }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg h-[82vh] max-h-[680px] flex flex-col overflow-hidden border border-[#0A9396]/25">
+      <div className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-lg h-[90dvh] sm:h-[82vh] max-h-[720px] flex flex-col overflow-hidden border border-[#0A9396]/25">
         {/* Header */}
-        <div className="bg-gradient-to-r from-[#001219] via-[#005F73] to-[#0A9396] px-5 py-4 text-white flex items-center justify-between gap-3">
+        <div className="bg-gradient-to-r from-[#001219] via-[#005F73] to-[#0A9396] px-4 sm:px-5 py-3.5 sm:py-4 text-white flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
               <MessageSquare className="w-5 h-5 text-[#E9D8A6]" />
@@ -203,8 +203,8 @@ export default function ItemChatModal({
         </div>
 
         {/* Item Summary Bar */}
-        <div className="px-5 py-3 bg-[#faf8f5] border-b border-gray-200 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="px-3.5 sm:px-5 py-2.5 sm:py-3 bg-[#faf8f5] border-b border-gray-200 flex items-center justify-between gap-2 sm:gap-3 flex-wrap sm:flex-nowrap">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
             {hasImage ? (
               <img
                 src={listing.images![0]}
@@ -285,7 +285,7 @@ export default function ItemChatModal({
                     })}
                   </span>
                   <div
-                    className={`max-w-[78%] px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed ${
+                    className={`max-w-[85%] sm:max-w-[78%] px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-2xl text-xs leading-relaxed break-words ${
                       isMe
                         ? 'bg-[#005F73] text-white rounded-br-none'
                         : 'bg-gray-100 text-[#001219] rounded-bl-none'
@@ -312,22 +312,22 @@ export default function ItemChatModal({
         </div>
 
         {/* Message Input */}
-        <form onSubmit={handleSubmit} className="p-3 bg-gray-50 border-t border-gray-200 flex gap-2">
+        <form onSubmit={handleSubmit} className="p-2.5 sm:p-3 bg-gray-50 border-t border-gray-200 flex gap-2">
           <input
             type="text"
             autoFocus
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={`Message ${listing.sellerName}...`}
-            className="flex-1 px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-xs outline-none focus:border-[#0A9396] focus:ring-2 focus:ring-[#0A9396]/20"
+            className="flex-1 min-w-0 px-3 sm:px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-xs outline-none focus:border-[#0A9396] focus:ring-2 focus:ring-[#0A9396]/20"
           />
           <button
             type="submit"
             disabled={!input.trim() || sending}
-            className="px-4 py-2.5 bg-[#005F73] hover:bg-[#0A9396] text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="px-3 sm:px-4 py-2.5 bg-[#005F73] hover:bg-[#0A9396] text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
           >
             <Send className="w-3.5 h-3.5" />
-            <span>Send</span>
+            <span className="hidden sm:inline">Send</span>
           </button>
         </form>
       </div>

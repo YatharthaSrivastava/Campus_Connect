@@ -14,6 +14,7 @@ import {
   Users,
   ShieldCheck,
   X,
+  ArrowLeft,
 } from 'lucide-react';
 
 interface Participant {
@@ -68,6 +69,7 @@ function MessagesContent() {
   const [loadingConvs, setLoadingConvs] = useState(true);
   const [loadingMsgs, setLoadingMsgs] = useState(false);
   const [initiatingHandshake, setInitiatingHandshake] = useState(false);
+  const [mobileShowThread, setMobileShowThread] = useState(Boolean(initialRoom));
 
   // New DM Picker Modal
   const [showNewDM, setShowNewDM] = useState(false);
@@ -96,6 +98,7 @@ function MessagesContent() {
         const found = list.find((c) => c.roomId === selectRoomId);
         if (found) {
           setActiveConv(found);
+          setMobileShowThread(true);
           return;
         }
       }
@@ -244,6 +247,7 @@ function MessagesContent() {
           prev.some((c) => c.roomId === conv.roomId) ? prev : [conv, ...prev]
         );
         setActiveConv(conv);
+        setMobileShowThread(true);
       }
     } catch (err) {
       console.error('Failed to start DM', err);
@@ -296,10 +300,10 @@ function MessagesContent() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-200">
         <div>
-          <h1 className="text-3xl font-extrabold text-[#005F73] tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#005F73] tracking-tight">
             Messages &amp; Direct Chats
           </h1>
-          <p className="text-sm text-[#334155] mt-1 font-medium">
+          <p className="text-xs sm:text-sm text-[#334155] mt-1 font-medium">
             Message mentors, peers, and check seller replies on marketplace items in real time.
           </p>
         </div>
@@ -307,17 +311,21 @@ function MessagesContent() {
         <button
           type="button"
           onClick={openNewDMModal}
-          className="px-4 py-2.5 bg-[#005F73] hover:bg-[#0A9396] text-white text-xs font-bold rounded-2xl transition shadow-xs flex items-center gap-2 cursor-pointer self-start sm:self-auto"
+          className="w-full sm:w-auto px-4 py-2.5 bg-[#005F73] hover:bg-[#0A9396] text-white text-xs font-bold rounded-2xl transition shadow-xs flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
         >
           <Plus className="w-4 h-4" />
           <span>New Message</span>
         </button>
       </div>
 
-      {/* Split Inbox */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 h-[calc(100vh-260px)] min-h-[520px]">
+      {/* Split Inbox (Master-detail toggle on mobile/tablet, side-by-side on lg+) */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 h-[calc(100dvh-250px)] min-h-[440px] max-h-[820px]">
         {/* Left: Conversation List */}
-        <div className="lg:col-span-1 bg-white rounded-3xl border border-gray-200 shadow-xs flex flex-col overflow-hidden">
+        <div
+          className={`lg:col-span-1 bg-white rounded-2xl sm:rounded-3xl border border-gray-200 shadow-xs flex-col overflow-hidden min-h-0 ${
+            mobileShowThread ? 'hidden lg:flex' : 'flex'
+          }`}
+        >
           <div className="p-3.5 border-b border-gray-100 space-y-2.5">
             <div className="relative">
               <Search className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
@@ -387,7 +395,10 @@ function MessagesContent() {
                   <button
                     key={conv.roomId}
                     type="button"
-                    onClick={() => setActiveConv(conv)}
+                    onClick={() => {
+                      setActiveConv(conv);
+                      setMobileShowThread(true);
+                    }}
                     className={`w-full text-left p-3.5 transition cursor-pointer flex items-start gap-3 ${
                       isSelected ? 'bg-[#005F73]/8 border-l-4 border-[#005F73]' : 'hover:bg-gray-50'
                     }`}
@@ -440,13 +451,25 @@ function MessagesContent() {
         </div>
 
         {/* Right: Active Chat Thread */}
-        <div className="lg:col-span-2 bg-white rounded-3xl border border-gray-200 shadow-xs flex flex-col overflow-hidden">
+        <div
+          className={`lg:col-span-2 bg-white rounded-2xl sm:rounded-3xl border border-gray-200 shadow-xs flex-col overflow-hidden min-h-0 ${
+            mobileShowThread ? 'flex' : 'hidden lg:flex'
+          }`}
+        >
           {activeConv ? (
             <>
               {/* Thread Header */}
-              <div className="px-5 py-4 border-b border-gray-200 bg-[#faf8f5] flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-[#005F73] text-white font-black flex items-center justify-center shrink-0">
+              <div className="px-3.5 sm:px-5 py-3 sm:py-4 border-b border-gray-200 bg-[#faf8f5] flex items-center justify-between gap-2 sm:gap-3 flex-wrap sm:flex-nowrap">
+                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                  <button
+                    type="button"
+                    onClick={() => setMobileShowThread(false)}
+                    className="lg:hidden w-8 h-8 rounded-xl bg-white border border-gray-200 flex items-center justify-center text-[#005F73] hover:bg-gray-100 transition cursor-pointer shrink-0"
+                    aria-label="Back to conversations"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                  </button>
+                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#005F73] text-white font-black flex items-center justify-center shrink-0">
                     {(getCounterpart(activeConv).name || 'P')[0].toUpperCase()}
                   </div>
                   <div className="min-w-0">
@@ -488,7 +511,7 @@ function MessagesContent() {
               </div>
 
               {/* Messages */}
-              <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              <div className="flex-1 overflow-y-auto p-3.5 sm:p-5 space-y-3">
                 {loadingMsgs ? (
                   <div className="h-full flex items-center justify-center text-xs text-gray-400">
                     Loading messages...
@@ -517,7 +540,7 @@ function MessagesContent() {
                           })}
                         </span>
                         <div
-                          className={`max-w-[75%] px-4 py-2.5 rounded-2xl text-xs leading-relaxed ${
+                          className={`max-w-[85%] sm:max-w-[75%] px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-2xl text-xs leading-relaxed break-words ${
                             isMe
                               ? 'bg-[#005F73] text-white rounded-br-none'
                               : 'bg-gray-100 text-[#001219] rounded-bl-none'
@@ -535,22 +558,22 @@ function MessagesContent() {
               {/* Input */}
               <form
                 onSubmit={handleSend}
-                className="p-3.5 bg-gray-50 border-t border-gray-200 flex gap-2"
+                className="p-2.5 sm:p-3.5 bg-gray-50 border-t border-gray-200 flex gap-2"
               >
                 <input
                   type="text"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder="Write a message..."
-                  className="flex-1 px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-xs outline-none focus:border-[#0A9396] focus:ring-2 focus:ring-[#0A9396]/20"
+                  className="flex-1 min-w-0 px-3 sm:px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-xs outline-none focus:border-[#0A9396] focus:ring-2 focus:ring-[#0A9396]/20"
                 />
                 <button
                   type="submit"
                   disabled={!input.trim()}
-                  className="px-4 py-2.5 bg-[#005F73] hover:bg-[#0A9396] text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="px-3 sm:px-4 py-2.5 bg-[#005F73] hover:bg-[#0A9396] text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>Send</span>
+                  <span className="hidden sm:inline">Send</span>
                 </button>
               </form>
             </>
@@ -569,11 +592,11 @@ function MessagesContent() {
       {/* New DM Modal */}
       {showNewDM && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4"
           style={{ backgroundColor: 'rgba(0, 18, 25, 0.72)', backdropFilter: 'blur(6px)' }}
           onClick={(e) => { if (e.target === e.currentTarget) setShowNewDM(false); }}
         >
-          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md max-h-[80vh] flex flex-col overflow-hidden border border-[#0A9396]/25">
+          <div className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-md max-h-[85dvh] flex flex-col overflow-hidden border border-[#0A9396]/25">
             <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
               <h2 className="text-base font-extrabold text-[#005F73]">
                 Start a Direct Message

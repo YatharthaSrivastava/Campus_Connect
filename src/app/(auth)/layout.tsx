@@ -31,11 +31,11 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
   }
 
   return (
-    <div className="min-h-screen bg-[#faf8f5] flex flex-col items-center justify-center px-4 py-12">
-      <div className="mb-6 flex flex-col items-center text-center">
+    <div className="min-h-dvh bg-[#faf8f5] flex flex-col items-center justify-center px-3 sm:px-4 py-6 sm:py-12">
+      <div className="mb-5 sm:mb-6 flex flex-col items-center text-center">
         <BrandLogo size="lg" />
-        <h2 className="text-2xl font-black text-[#005F73] mt-2">CampusConnect</h2>
-        <p className="text-sm text-gray-500 mt-1">Institutional Peer Exchange Platform</p>
+        <h2 className="text-xl sm:text-2xl font-black text-[#005F73] mt-2">CampusConnect</h2>
+        <p className="text-xs sm:text-sm text-gray-500 mt-1">Institutional Peer Exchange Platform</p>
       </div>
       <div className="w-full max-w-md">{children}</div>
     </div>

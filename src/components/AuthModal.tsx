@@ -94,13 +94,13 @@ export default function AuthModal({ defaultTab, onClose }: AuthModalProps) {
   return (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4"
       style={{ backgroundColor: 'rgba(0, 18, 25, 0.75)', backdropFilter: 'blur(6px)' }}
       onClick={(e) => { if (e.target === overlayRef.current) onClose(); }}
     >
-      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200 max-h-[92vh] flex flex-col border border-[#0A9396]/20">
+      <div className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200 max-h-[92dvh] flex flex-col border border-[#0A9396]/20">
         {/* Modal Header with Ocean Sunset Gradient */}
-        <div className="bg-gradient-to-br from-[#001219] via-[#005F73] to-[#0A9396] px-6 pt-6 pb-6 text-white text-center relative flex-shrink-0">
+        <div className="bg-gradient-to-br from-[#001219] via-[#005F73] to-[#0A9396] px-4 sm:px-6 pt-5 sm:pt-6 pb-5 sm:pb-6 text-white text-center relative flex-shrink-0">
           <button
             onClick={onClose}
             className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white text-sm font-bold transition cursor-pointer"
@@ -136,7 +136,7 @@ export default function AuthModal({ defaultTab, onClose }: AuthModalProps) {
         </div>
 
         {/* Modal Body */}
-        <div className="p-6 overflow-y-auto flex-1">
+        <div className="p-4 sm:p-6 overflow-y-auto flex-1">
           {tab === 'login' ? (
             <form onSubmit={handleLogin} className="space-y-4">
               <div>

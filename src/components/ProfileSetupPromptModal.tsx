@@ -105,27 +105,27 @@ export default function ProfileSetupPromptModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4"
       style={{ backgroundColor: 'rgba(0, 18, 25, 0.72)', backdropFilter: 'blur(6px)' }}
     >
-      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden border border-[#0A9396]/25 max-h-[92vh] flex flex-col">
+      <div className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden border border-[#0A9396]/25 max-h-[92dvh] flex flex-col">
         {/* Header */}
-        <div className="bg-gradient-to-br from-[#001219] via-[#005F73] to-[#0A9396] px-6 py-5 text-white relative">
+        <div className="bg-gradient-to-br from-[#001219] via-[#005F73] to-[#0A9396] px-4 sm:px-6 py-4 sm:py-5 pr-12 text-white relative">
           <button
             type="button"
             onClick={handleDismiss}
-            className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition cursor-pointer"
+            className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition cursor-pointer"
             aria-label="Remind me later"
           >
             <X className="w-4 h-4" />
           </button>
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center">
-              <UserCheck className="w-6 h-6 text-[#E9D8A6]" />
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+              <UserCheck className="w-5 h-5 sm:w-6 sm:h-6 text-[#E9D8A6]" />
             </div>
-            <div>
-              <h2 className="text-lg font-extrabold tracking-tight">Complete Your Student Details</h2>
-              <p className="text-xs text-[#94D2BD]">
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-lg font-extrabold tracking-tight leading-snug">Complete Your Student Details</h2>
+              <p className="text-[11px] sm:text-xs text-[#94D2BD]">
                 We don&apos;t auto-fill your academic info — please enter your real details below.
               </p>
             </div>
@@ -133,7 +133,7 @@ export default function ProfileSetupPromptModal() {
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSave} className="p-6 space-y-4 overflow-y-auto">
+        <form onSubmit={handleSave} className="p-4 sm:p-6 space-y-4 overflow-y-auto">
           {error && (
             <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-[#BB3E03] font-semibold flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />

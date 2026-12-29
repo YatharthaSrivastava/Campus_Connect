@@ -74,32 +74,32 @@ export default function HomePage() {
     <div className="min-h-screen bg-[#faf8f5] text-[#001219]">
       {/* ── Sticky Top Navigation Bar ─────────────────────────────────── */}
       <nav className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#0A9396]/20 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2">
           {/* Brand */}
-          <div className="flex items-center gap-3">
-            <BrandLogo size="md" />
-            <div>
-              <span className="font-extrabold text-lg text-[#005F73] tracking-tight">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <BrandLogo size="sm" className="sm:w-10 sm:h-10" />
+            <div className="min-w-0 flex items-center">
+              <span className="font-extrabold text-base sm:text-lg text-[#005F73] tracking-tight truncate">
                 CampusConnect
               </span>
-              <span className="hidden sm:inline-block ml-2 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#E9D8A6] text-[#001219] border border-[#0A9396]/20">
+              <span className="hidden md:inline-block ml-2 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#E9D8A6] text-[#001219] border border-[#0A9396]/20 whitespace-nowrap">
                 Multi-Campus
               </span>
             </div>
           </div>
 
           {/* Theme Toggle & Auth Buttons */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <ThemeToggle />
             <button
               onClick={() => openModal('login')}
-              className="px-4 py-2 text-sm font-bold text-[#005F73] hover:bg-[#E9D8A6]/40 rounded-xl transition cursor-pointer"
+              className="px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-bold text-[#005F73] hover:bg-[#E9D8A6]/40 rounded-xl transition cursor-pointer whitespace-nowrap"
             >
               Log In
             </button>
             <button
               onClick={() => openModal('signup')}
-              className="px-4 py-2 text-sm font-bold text-white bg-[#005F73] hover:bg-[#0A9396] rounded-xl transition shadow-xs cursor-pointer"
+              className="px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-bold text-white bg-[#005F73] hover:bg-[#0A9396] rounded-xl transition shadow-xs cursor-pointer whitespace-nowrap"
             >
               Get Started
             </button>
@@ -108,39 +108,39 @@ export default function HomePage() {
       </nav>
 
       {/* ── Hero Section with Ocean Sunset Palette Gradient ───────────── */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#001219] via-[#005F73] to-[#0A9396] text-white py-24 px-4">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#001219] via-[#005F73] to-[#0A9396] text-white py-14 sm:py-20 lg:py-24 px-4 sm:px-6">
         {/* Abstract warm sunset blobs */}
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-96 h-96 bg-[#0A9396]/20 rounded-full blur-3xl" />
-          <div className="absolute bottom-0 right-1/4 w-72 h-72 bg-[#EE9B00]/15 rounded-full blur-3xl" />
+        <div className="absolute inset-0 pointer-events-none overflow-hidden">
+          <div className="absolute top-10 left-1/4 w-56 h-56 sm:w-96 sm:h-96 bg-[#0A9396]/20 rounded-full blur-3xl" />
+          <div className="absolute bottom-0 right-1/4 w-48 h-48 sm:w-72 sm:h-72 bg-[#EE9B00]/15 rounded-full blur-3xl" />
         </div>
 
         <div className="relative max-w-4xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md px-4 py-1.5 rounded-full text-xs font-bold mb-6 border border-white/20">
-            <span className="w-2 h-2 bg-[#94D2BD] rounded-full animate-pulse" />
-            <span>Open to All Colleges & Universities · Any Email Welcome</span>
+          <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md px-3 sm:px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-bold mb-5 sm:mb-6 border border-white/20 max-w-full">
+            <span className="w-2 h-2 bg-[#94D2BD] rounded-full animate-pulse shrink-0" />
+            <span className="truncate sm:whitespace-normal">Open to All Colleges & Universities · Any Email Welcome</span>
           </div>
 
-          <h1 className="text-4xl md:text-6xl font-black tracking-tight leading-tight mb-6">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black tracking-tight leading-[1.12] mb-5 sm:mb-6">
             Your Campus. <br />
             <span className="text-[#E9D8A6]">Connected. Trusted. Rewarded.</span>
           </h1>
 
-          <p className="text-base md:text-xl text-[#94D2BD] max-w-2xl mx-auto mb-10 leading-relaxed font-medium">
+          <p className="text-sm sm:text-base md:text-lg lg:text-xl text-[#94D2BD] max-w-2xl mx-auto mb-8 sm:mb-10 leading-relaxed font-medium">
             CampusConnect is a{' '}
             <strong className="text-white">peer-to-peer academic platform</strong> for college students — buy &amp; sell gear, share skills, and join live study groups inside a verified campus network.
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-4 max-w-md sm:max-w-none mx-auto">
             <button
               onClick={() => openModal('signup')}
-              className="px-8 py-4 bg-[#EE9B00] hover:bg-[#CA6702] text-[#001219] hover:text-white font-extrabold text-base rounded-2xl transition shadow-xl cursor-pointer"
+              className="w-full sm:w-auto px-6 sm:px-8 py-3.5 sm:py-4 bg-[#EE9B00] hover:bg-[#CA6702] text-[#001219] hover:text-white font-extrabold text-sm sm:text-base rounded-2xl transition shadow-xl cursor-pointer"
             >
               Join CampusConnect — Free
             </button>
             <button
               onClick={() => openModal('login')}
-              className="px-8 py-4 border-2 border-white/40 text-white font-bold text-base rounded-2xl hover:bg-white/10 transition cursor-pointer"
+              className="w-full sm:w-auto px-6 sm:px-8 py-3.5 sm:py-4 border-2 border-white/40 text-white font-bold text-sm sm:text-base rounded-2xl hover:bg-white/10 transition cursor-pointer"
             >
               Sign In to Your Account
             </button>
@@ -149,34 +149,34 @@ export default function HomePage() {
       </section>
 
       {/* ── Platform Features Grid ─────────────────────────────────────── */}
-      <section className="py-20 px-4 max-w-7xl mx-auto">
-        <div className="text-center mb-14">
-          <h2 className="text-3xl md:text-4xl font-black text-[#005F73] mb-4">
+      <section className="py-12 sm:py-16 lg:py-20 px-4 sm:px-6 max-w-7xl mx-auto">
+        <div className="text-center mb-8 sm:mb-12 lg:mb-14">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-[#005F73] mb-3 sm:mb-4">
             Everything your campus life needs
           </h2>
-          <p className="text-[#001219]/80 text-base max-w-2xl mx-auto">
+          <p className="text-[#001219]/80 text-sm sm:text-base max-w-2xl mx-auto">
             Four integrated modules that create a complete, trust-verified campus ecosystem — from
             the first textbook you sell to the last exam you ace together.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
           {FEATURES.map((f) => {
             const Icon = f.icon;
             return (
               <div
                 key={f.title}
-                className="bg-white rounded-3xl p-6 border border-gray-200 shadow-xs hover:shadow-md transition group"
+                className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-gray-200 shadow-xs hover:shadow-md transition group"
               >
                 <div
-                  className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${f.color} flex items-center justify-center mb-4 shadow-sm text-white`}
+                  className={`w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br ${f.color} flex items-center justify-center mb-3.5 sm:mb-4 shadow-sm text-white`}
                 >
-                  <Icon className="w-6 h-6" />
+                  <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
                 </div>
-                <h3 className="text-lg font-extrabold text-[#005F73] mb-2 group-hover:text-[#0A9396] transition">
+                <h3 className="text-base sm:text-lg font-extrabold text-[#005F73] mb-2 group-hover:text-[#0A9396] transition">
                   {f.title}
                 </h3>
-                <p className="text-sm text-gray-600 leading-relaxed">{f.description}</p>
+                <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">{f.description}</p>
               </div>
             );
           })}
@@ -184,13 +184,13 @@ export default function HomePage() {
       </section>
 
       {/* ── How It Works ───────────────────────────────────────────────── */}
-      <section className="py-20 px-4 bg-white border-y border-gray-200">
-        <div className="max-w-4xl mx-auto text-center mb-12">
-          <h2 className="text-3xl font-black text-[#005F73] mb-3">How it works</h2>
-          <p className="text-gray-600">From sign-up to verified campus exchange in 4 simple steps.</p>
+      <section className="py-12 sm:py-16 lg:py-20 px-4 sm:px-6 bg-white border-y border-gray-200">
+        <div className="max-w-4xl mx-auto text-center mb-8 sm:mb-12">
+          <h2 className="text-2xl sm:text-3xl font-black text-[#005F73] mb-2 sm:mb-3">How it works</h2>
+          <p className="text-sm sm:text-base text-gray-600">From sign-up to verified campus exchange in 4 simple steps.</p>
         </div>
 
-        <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div className="max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
           {[
             {
               step: '01',
@@ -219,14 +219,14 @@ export default function HomePage() {
           ].map((item) => {
             const Icon = item.icon;
             return (
-              <div key={item.step} className="relative text-center p-6 rounded-3xl bg-[#faf8f5] border border-[#0A9396]/25">
-                <div className="w-12 h-12 rounded-full bg-[#005F73] text-white font-black text-sm flex items-center justify-center mx-auto mb-3">
+              <div key={item.step} className="relative text-center p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-[#faf8f5] border border-[#0A9396]/25">
+                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#005F73] text-white font-black text-sm flex items-center justify-center mx-auto mb-3">
                   {item.step}
                 </div>
                 <div className="flex justify-center mb-2 text-[#005F73]">
-                  <Icon className="w-6 h-6" />
+                  <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
                 </div>
-                <h4 className="font-extrabold text-[#005F73] mb-1">{item.title}</h4>
+                <h4 className="font-extrabold text-[#005F73] mb-1 text-sm sm:text-base">{item.title}</h4>
                 <p className="text-xs text-gray-600 leading-relaxed">{item.desc}</p>
               </div>
             );
@@ -235,20 +235,20 @@ export default function HomePage() {
       </section>
 
       {/* ── Trust & Security Section ────────────────────────────────────── */}
-      <section className="py-20 px-4 max-w-5xl mx-auto">
-        <div className="bg-gradient-to-br from-[#001219] via-[#005F73] to-[#0A9396] rounded-3xl p-10 text-white text-center shadow-xl">
-          <div className="w-14 h-14 rounded-2xl bg-white/10 flex items-center justify-center mx-auto mb-4 border border-white/20">
-            <Lock className="w-8 h-8 text-[#E9D8A6]" />
+      <section className="py-12 sm:py-16 lg:py-20 px-4 sm:px-6 max-w-5xl mx-auto">
+        <div className="bg-gradient-to-br from-[#001219] via-[#005F73] to-[#0A9396] rounded-2xl sm:rounded-3xl p-6 sm:p-8 md:p-10 text-white text-center shadow-xl">
+          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/10 flex items-center justify-center mx-auto mb-4 border border-white/20">
+            <Lock className="w-6 h-6 sm:w-8 sm:h-8 text-[#E9D8A6]" />
           </div>
-          <h2 className="text-2xl md:text-3xl font-black mb-3">
+          <h2 className="text-xl sm:text-2xl md:text-3xl font-black mb-3">
             Zero-Trust Security & Physical Meetup Engine
           </h2>
-          <p className="text-[#94D2BD] max-w-2xl mx-auto mb-8 text-sm leading-relaxed">
+          <p className="text-[#94D2BD] max-w-2xl mx-auto mb-6 sm:mb-8 text-xs sm:text-sm leading-relaxed">
             Every transaction is protected by CSPRNG-generated OTPs, SHA-256 HMAC hashing, and
             constant-time timingSafeEqual verification. Ephemeral QR codes expire in 15 minutes — making every
             campus exchange cryptographically secure.
           </p>
-          <div className="flex flex-wrap justify-center gap-3">
+          <div className="flex flex-wrap justify-center gap-2 sm:gap-3">
             {[
               { label: 'CSPRNG OTP', icon: KeyRound },
               { label: 'SHA-256 Storage', icon: ShieldCheck },
@@ -259,9 +259,9 @@ export default function HomePage() {
               return (
                 <span
                   key={badge.label}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-white/10 border border-white/20 rounded-full text-xs font-bold text-[#E9D8A6]"
+                  className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 bg-white/10 border border-white/20 rounded-full text-[11px] sm:text-xs font-bold text-[#E9D8A6]"
                 >
-                  <Icon className="w-3.5 h-3.5 text-[#E9D8A6]" />
+                  <Icon className="w-3.5 h-3.5 text-[#E9D8A6] shrink-0" />
                   <span>{badge.label}</span>
                 </span>
               );
@@ -271,17 +271,17 @@ export default function HomePage() {
       </section>
 
       {/* ── CTA Banner ─────────────────────────────────────────────────── */}
-      <section className="py-16 px-4 bg-[#E9D8A6]/20 border-t border-[#0A9396]/20">
+      <section className="py-12 sm:py-16 px-4 sm:px-6 bg-[#E9D8A6]/20 border-t border-[#0A9396]/20">
         <div className="max-w-2xl mx-auto text-center">
-          <h2 className="text-2xl md:text-3xl font-black text-[#005F73] mb-3">
+          <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-[#005F73] mb-3">
             Ready to join your campus network?
           </h2>
-          <p className="text-gray-600 text-sm mb-8">
+          <p className="text-gray-600 text-xs sm:text-sm mb-6 sm:mb-8">
             Sign up for free with any email and start buying, selling, and collaborating with peers.
           </p>
           <button
             onClick={() => openModal('signup')}
-            className="px-10 py-4 bg-[#005F73] hover:bg-[#0A9396] text-white font-extrabold text-base rounded-2xl transition shadow-md cursor-pointer"
+            className="w-full sm:w-auto px-6 sm:px-10 py-3.5 sm:py-4 bg-[#005F73] hover:bg-[#0A9396] text-white font-extrabold text-sm sm:text-base rounded-2xl transition shadow-md cursor-pointer"
           >
             Get Started — It&apos;s Free
           </button>
