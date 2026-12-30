@@ -1,7 +1,18 @@
+const dns = require('dns');
 const mongoose = require('mongoose');
 
 let listenersAttached = false;
 let fallbackMode = false;
+
+const isSrvDnsError = (err) => {
+  const msg = err?.message || '';
+  return (
+    msg.includes('querySrv ECONNREFUSED') ||
+    msg.includes('querySrv ETIMEOUT') ||
+    msg.includes('querySrv ENOTFOUND') ||
+    err?.code === 'ECONNREFUSED'
+  );
+};
 
 const isPlaceholderUri = (uri) => {
   if (!uri || !uri.trim()) return true;
@@ -55,16 +66,32 @@ const connectDB = async () => {
 
   attachConnectionListeners();
 
+  const connectOptions = {
+    maxPoolSize: 20,
+    minPoolSize: 2,
+    serverSelectionTimeoutMS: 5000,
+    socketTimeoutMS: 45000,
+  };
+
   try {
-    await mongoose.connect(uri.trim(), {
-      maxPoolSize: 20,
-      minPoolSize: 2,
-      serverSelectionTimeoutMS: 5000,
-      socketTimeoutMS: 45000,
-    });
+    await mongoose.connect(uri.trim(), connectOptions);
     fallbackMode = false;
     return true;
   } catch (error) {
+    // Windows / local router DNS sometimes causes Node c-ares to refuse mongodb+srv lookups
+    // (e.g. default server set to 127.0.0.1). Retry once with public DNS resolvers.
+    if (uri.trim().startsWith('mongodb+srv://') && isSrvDnsError(error)) {
+      try {
+        console.warn(`⚠️ SRV DNS lookup failed (${error.message}). Retrying with public DNS (8.8.8.8, 1.1.1.1)...`);
+        dns.setServers(['8.8.8.8', '1.1.1.1']);
+        await mongoose.connect(uri.trim(), connectOptions);
+        fallbackMode = false;
+        return true;
+      } catch (retryError) {
+        error = retryError;
+      }
+    }
+
     if (isProd) {
       console.error(`❌ FATAL: MongoDB connection failed in production: ${error.message}`);
       process.exit(1);
