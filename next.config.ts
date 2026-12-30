@@ -1,12 +1,19 @@
 import type { NextConfig } from "next";
 
+const backendUrl = (process.env.BACKEND_URL || "http://localhost:5000").replace(/\/$/, "");
+
 const nextConfig: NextConfig = {
   agentRules: false,
+  images: {
+    remotePatterns: [
+      { protocol: "https", hostname: "res.cloudinary.com" },
+    ],
+  },
   async rewrites() {
     return [
       {
-        source: '/api/v1/:path*',
-        destination: 'http://localhost:5000/api/v1/:path*',
+        source: "/api/v1/:path*",
+        destination: `${backendUrl}/api/v1/:path*`,
       },
     ];
   },

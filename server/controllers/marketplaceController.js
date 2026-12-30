@@ -1,16 +1,23 @@
 const StoreService = require('../services/storeService');
 const { verifyListingImage } = require('../services/imageVerifier');
+const { storeListingImage } = require('../services/storageService');
 const { sendSuccess, sendError } = require('../utils/apiResponse');
 
 /**
  * GET /api/v1/marketplace
- * Query Params: category, status, page
- * Retrieves active campus gear & textbook listings.
+ * Query Params: category, status, college, page, limit
+ * Retrieves active campus gear & textbook listings with pagination.
  */
 const getMarketplaceListings = async (req, res) => {
   try {
-    const { category, status = 'active' } = req.query;
-    const listings = await StoreService.getListings({ category, status });
+    const { category, status = 'active', college, page = 1, limit = 50 } = req.query;
+    const listings = await StoreService.getListings({
+      category,
+      status,
+      collegeName: college,
+      page,
+      limit,
+    });
     return sendSuccess(res, listings, 'Active marketplace listings retrieved.');
   } catch (err) {
     console.error('getMarketplaceListings error:', err);
@@ -20,14 +27,14 @@ const getMarketplaceListings = async (req, res) => {
 
 /**
  * POST /api/v1/marketplace
- * Creates a new listing for textbooks, lab coats, or tools.
- * Body: { title, price, type, description, category, condition }
+ * Creates a new listing after Gemini image verification and cloud storage upload.
  */
 const createListing = async (req, res) => {
   try {
-    const { title, price, type, description, category, condition, conditionNotes, images, collegeName } = req.body || {};
+    const { title, price, type, description, category, condition, conditionNotes, images, collegeName } =
+      req.body || {};
 
-    if (!title) {
+    if (!title || !title.toString().trim()) {
       return sendError(res, 'Missing required parameters: title is required', 400);
     }
 
@@ -55,7 +62,6 @@ const createListing = async (req, res) => {
       );
     }
 
-    // Strictly verify that the uploaded image matches the listed object
     let verification;
     try {
       verification = await verifyListingImage({
@@ -80,6 +86,18 @@ const createListing = async (req, res) => {
       );
     }
 
+    // Upload verified image to CDN (Cloudinary) when configured; fallback in dev only
+    let storedImageUrl;
+    try {
+      storedImageUrl = await storeListingImage(resolvedImages[0]);
+    } catch (uploadErr) {
+      return sendError(
+        res,
+        uploadErr.message || 'Failed to store listing image.',
+        uploadErr.statusCode || 502
+      );
+    }
+
     const seller = req.user;
     const finalCollege = collegeName || seller.collegeName || '';
 
@@ -88,14 +106,14 @@ const createListing = async (req, res) => {
       sellerName: seller.fullName || 'Verified Student',
       sellerEmail: seller.email,
       title: title.trim(),
-      description: description || `Pre-owned ${title} available for campus purchase.`,
+      description: (description && description.trim()) || `Pre-owned ${title.trim()} available for campus purchase.`,
       category: resolvedCategory,
       price: numericPrice,
       condition: condition || 'Good',
       conditionNotes: conditionNotes ? conditionNotes.trim() : '',
       collegeName: finalCollege,
       status: 'active',
-      images: resolvedImages,
+      images: [storedImageUrl],
       imageVerified: true,
       imageVerificationProvider: verification.provider,
     });
@@ -118,6 +136,7 @@ const getListingDetails = async (req, res) => {
     }
     return sendSuccess(res, listing);
   } catch (err) {
+    console.error('getListingDetails error:', err);
     return sendError(res, 'Failed to fetch listing', 500);
   }
 };

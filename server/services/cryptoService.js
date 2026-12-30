@@ -1,7 +1,6 @@
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
-
-const JWT_SECRET = process.env.JWT_SECRET || 'campusconnect_dev_secret_2026';
+const { getJwtSecret } = require('../config/jwt');
 
 const CryptoService = {
   /**
@@ -43,14 +42,14 @@ const CryptoService = {
   generateQRPayload({ transactionId, buyerId, sellerId, otp }) {
     return jwt.sign(
       {
-        transactionId,
-        buyerId,
-        sellerId,
+        transactionId: transactionId.toString(),
+        buyerId: buyerId.toString(),
+        sellerId: sellerId.toString(),
         otp,
         iat: Math.floor(Date.now() / 1000),
       },
-      JWT_SECRET,
-      { expiresIn: '15m' } // 15-minute expiration matching TTL
+      getJwtSecret(),
+      { expiresIn: '15m' }
     );
   },
 
@@ -59,7 +58,7 @@ const CryptoService = {
    */
   verifyQRPayload(qrJwt) {
     try {
-      return jwt.verify(qrJwt, JWT_SECRET);
+      return jwt.verify(qrJwt, getJwtSecret());
     } catch {
       return null;
     }

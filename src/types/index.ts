@@ -1,6 +1,8 @@
 export interface User {
   id: string;
+  _id?: string;
   email: string;
+  role?: 'student' | 'admin';
   fullName: string;
   collegeName?: string;
   collegeId?: string;

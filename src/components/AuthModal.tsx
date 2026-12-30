@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { COLLEGES } from '@/lib/colleges';
-import { AlertCircle, Check, Lock, X } from 'lucide-react';
+import { AlertCircle, Check, Eye, EyeOff, Lock, X } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
 
 interface AuthModalProps {
@@ -19,6 +19,8 @@ export default function AuthModal({ defaultTab, onClose }: AuthModalProps) {
 
   // Login state
   const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginError, setLoginError] = useState('');
 
@@ -27,6 +29,8 @@ export default function AuthModal({ defaultTab, onClose }: AuthModalProps) {
   const [customCollege, setCustomCollege] = useState('');
   const [signupName, setSignupName] = useState('');
   const [signupEmail, setSignupEmail] = useState('');
+  const [signupPassword, setSignupPassword] = useState('');
+  const [showSignupPassword, setShowSignupPassword] = useState(false);
   const [signupLoading, setSignupLoading] = useState(false);
   const [signupError, setSignupError] = useState('');
 
@@ -48,13 +52,13 @@ export default function AuthModal({ defaultTab, onClose }: AuthModalProps) {
     setLoginError('');
     setLoginLoading(true);
     try {
-      await login(loginEmail.trim());
+      await login(loginEmail.trim(), loginPassword);
       onClose();
       router.push('/dashboard');
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        'Login failed. Please enter a valid email address.';
+        'Login failed. Please check your email and password.';
       setLoginError(msg);
     } finally {
       setLoginLoading(false);
@@ -75,9 +79,14 @@ export default function AuthModal({ defaultTab, onClose }: AuthModalProps) {
       return;
     }
 
+    if (signupPassword.length < 8) {
+      setSignupError('Password must be at least 8 characters long.');
+      return;
+    }
+
     setSignupLoading(true);
     try {
-      await register(signupEmail.trim(), signupName.trim(), finalCollegeName);
+      await register(signupEmail.trim(), signupPassword, signupName.trim(), finalCollegeName);
       // Push to dashboard where the profile details popup immediately prompts the user
       router.push('/dashboard');
       onClose();
@@ -158,6 +167,31 @@ export default function AuthModal({ defaultTab, onClose }: AuthModalProps) {
                 </p>
               </div>
 
+              <div>
+                <label className="block text-xs font-bold text-[#001219] mb-1.5">
+                  Password
+                </label>
+                <div className="relative">
+                  <input
+                    type={showLoginPassword ? 'text' : 'password'}
+                    required
+                    autoComplete="current-password"
+                    value={loginPassword}
+                    onChange={(e) => { setLoginPassword(e.target.value); setLoginError(''); }}
+                    placeholder="Enter your password"
+                    className="w-full px-4 py-3 pr-11 border border-gray-200 rounded-xl text-sm outline-none focus:border-[#0A9396] focus:ring-2 focus:ring-[#0A9396]/20 transition bg-gray-50/70"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowLoginPassword((prev) => !prev)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#005F73] cursor-pointer"
+                    aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showLoginPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
               {loginError && (
                 <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-[#BB3E03] font-semibold flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
@@ -167,7 +201,7 @@ export default function AuthModal({ defaultTab, onClose }: AuthModalProps) {
 
               <button
                 type="submit"
-                disabled={loginLoading || !loginEmail}
+                disabled={loginLoading || !loginEmail || !loginPassword}
                 className="w-full py-3 bg-[#005F73] hover:bg-[#0A9396] text-white font-extrabold rounded-xl transition shadow-md disabled:opacity-50 cursor-pointer"
               >
                 {loginLoading ? (
@@ -258,6 +292,32 @@ export default function AuthModal({ defaultTab, onClose }: AuthModalProps) {
                 </p>
               </div>
 
+              <div>
+                <label className="block text-xs font-bold text-[#001219] mb-1.5">
+                  Password *
+                </label>
+                <div className="relative">
+                  <input
+                    type={showSignupPassword ? 'text' : 'password'}
+                    required
+                    minLength={8}
+                    autoComplete="new-password"
+                    value={signupPassword}
+                    onChange={(e) => { setSignupPassword(e.target.value); setSignupError(''); }}
+                    placeholder="Minimum 8 characters"
+                    className="w-full px-4 py-3 pr-11 border border-gray-200 rounded-xl text-sm outline-none focus:border-[#0A9396] focus:ring-2 focus:ring-[#0A9396]/20 transition bg-gray-50/70"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowSignupPassword((prev) => !prev)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#005F73] cursor-pointer"
+                    aria-label={showSignupPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showSignupPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
               {signupError && (
                 <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-[#BB3E03] font-semibold flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
@@ -267,7 +327,7 @@ export default function AuthModal({ defaultTab, onClose }: AuthModalProps) {
 
               <button
                 type="submit"
-                disabled={signupLoading || !signupEmail || !signupName}
+                disabled={signupLoading || !signupEmail || !signupName || signupPassword.length < 8}
                 className="w-full py-3 bg-[#005F73] hover:bg-[#0A9396] text-white font-extrabold rounded-xl transition shadow-md disabled:opacity-50 cursor-pointer"
               >
                 {signupLoading ? (

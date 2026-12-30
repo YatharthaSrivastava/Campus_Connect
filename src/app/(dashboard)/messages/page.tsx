@@ -260,7 +260,6 @@ function MessagesContent() {
       setInitiatingHandshake(true);
       const res = await exchangeAPI.initiate({
         listingId: activeConv.listingId,
-        buyerId: user?.id,
       });
       if (res.data?.data) {
         localStorage.setItem('active_handshake', JSON.stringify(res.data.data));

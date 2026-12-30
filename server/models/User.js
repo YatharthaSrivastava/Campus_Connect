@@ -16,6 +16,16 @@ const userSchema = new mongoose.Schema(
       trim: true,
       index: true,
     },
+    passwordHash: {
+      type: String,
+      select: false,
+      default: null,
+    },
+    role: {
+      type: String,
+      enum: ['student', 'admin'],
+      default: 'student',
+    },
     fullName: {
       type: String,
       required: true,
@@ -35,6 +45,13 @@ const userSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    collegeNameLower: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      default: '',
+      index: true,
+    },
     collegeId: {
       type: String,
       trim: true,
@@ -53,6 +70,7 @@ const userSchema = new mongoose.Schema(
     bio: {
       type: String,
       default: '',
+      maxlength: 500,
     },
     avatarUrl: {
       type: String,
@@ -76,10 +94,23 @@ const userSchema = new mongoose.Schema(
       default: false,
     },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    toJSON: {
+      transform(_doc, ret) {
+        delete ret.passwordHash;
+        delete ret.__v;
+        return ret;
+      },
+    },
+  }
 );
 
-// Compound Index specified in DDD: { department: 1, isVerified: 1 }
+userSchema.pre('save', function () {
+  this.collegeNameLower = (this.collegeName || '').trim().toLowerCase();
+});
+
 userSchema.index({ department: 1, isVerified: 1 });
+userSchema.index({ collegeNameLower: 1, isVerified: 1 });
 
 module.exports = mongoose.models.User || mongoose.model('User', userSchema);

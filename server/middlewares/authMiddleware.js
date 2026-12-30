@@ -1,9 +1,8 @@
 const jwt = require('jsonwebtoken');
 const { admin } = require('../config/firebase');
+const { getJwtSecret } = require('../config/jwt');
 const StoreService = require('../services/storeService');
 const { sendError } = require('../utils/apiResponse');
-
-const JWT_SECRET = process.env.JWT_SECRET || 'campusconnect_dev_secret_2026';
 
 const authenticate = async (req, res, next) => {
   try {
@@ -16,9 +15,10 @@ const authenticate = async (req, res, next) => {
     let userId = null;
     let userEmail = null;
     let userUid = null;
+    let verifiedViaFirebase = false;
 
     try {
-      const decoded = jwt.verify(token, JWT_SECRET);
+      const decoded = jwt.verify(token, getJwtSecret());
       userEmail = decoded.email;
       userUid = decoded.uid;
       userId = decoded.id;
@@ -28,6 +28,7 @@ const authenticate = async (req, res, next) => {
           const decodedFirebase = await admin.auth().verifyIdToken(token);
           userEmail = decodedFirebase.email;
           userUid = decodedFirebase.uid;
+          verifiedViaFirebase = true;
         } catch {
           return sendError(res, 'Unauthorized: Invalid authentication credentials', 401);
         }
@@ -42,6 +43,9 @@ const authenticate = async (req, res, next) => {
     if (!user && userUid) user = await StoreService.findUserByUid(userUid);
 
     if (!user) {
+      if (!verifiedViaFirebase) {
+        return sendError(res, 'Unauthorized: Account no longer exists. Please sign in again.', 401);
+      }
       user = await StoreService.createUser({
         firebaseUid: userUid || `usr_${Date.now()}`,
         email: userEmail || '',

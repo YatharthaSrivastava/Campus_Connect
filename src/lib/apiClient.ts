@@ -44,11 +44,16 @@ export const authAPI = {
   getSession: () => apiClient.get('/auth/session'),
   getMe: () => apiClient.get('/auth/session'),
 
-  login: (data: { email: string; idToken?: string }) =>
+  login: (data: { email: string; password: string; idToken?: string }) =>
     apiClient.post('/auth/login', data),
 
-  register: (data: { email: string; fullName: string; department?: string; collegeName?: string }) =>
-    apiClient.post('/auth/register', data),
+  register: (data: {
+    email: string;
+    password: string;
+    fullName: string;
+    department?: string;
+    collegeName?: string;
+  }) => apiClient.post('/auth/register', data),
 };
 
 // ── Marketplace Endpoints ───────────────────────────────────────────────────
@@ -92,12 +97,16 @@ export const studyGroupAPI = {
 // ── Cryptographic Handshake Endpoints ──────────────────────────────────────
 export const exchangeAPI = {
   // POST /exchange/initiate
-  initiate: (data: { listingId: string; buyerId?: string }) =>
+  initiate: (data: { listingId: string }) =>
     apiClient.post('/exchange/initiate', data),
 
   // POST /exchange/verify
   verify: (data: { transactionId: string; otp?: string; qrPayload?: string }) =>
     apiClient.post('/exchange/verify', data),
+
+  // POST /exchange/cancel
+  cancel: (data: { transactionId: string }) =>
+    apiClient.post('/exchange/cancel', data),
 };
 
 // ── User Profile ────────────────────────────────────────────────────────────

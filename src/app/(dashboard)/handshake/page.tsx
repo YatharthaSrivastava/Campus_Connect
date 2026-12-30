@@ -275,7 +275,14 @@ export default function HandshakePage() {
     }
   };
 
-  const handleCancelHandshake = () => {
+  const handleCancelHandshake = async () => {
+    if (activeTx?.transactionId) {
+      try {
+        await exchangeAPI.cancel({ transactionId: activeTx.transactionId });
+      } catch {
+        // Ignore if already expired/cancelled on server
+      }
+    }
     localStorage.removeItem('active_handshake');
     setActiveTx(null);
     setOtpDigits(['', '', '', '', '', '']);

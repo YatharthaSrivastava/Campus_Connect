@@ -1,39 +1,107 @@
+const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 const StoreService = require('../services/storeService');
 const { validateInstitutionalEmail } = require('../utils/domainValidator');
 const { sendSuccess, sendError } = require('../utils/apiResponse');
 const { admin } = require('../config/firebase');
+const { getJwtSecret } = require('../config/jwt');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'campusconnect_dev_secret_2026';
+const BCRYPT_ROUNDS = 10;
+const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
+
+const sanitizeUser = (u) => {
+  const idStr = (u._id || u.id || '').toString();
+  return {
+    id: idStr,
+    _id: idStr,
+    email: u.email,
+    role: u.role || 'student',
+    fullName: u.fullName,
+    collegeName: u.collegeName || '',
+    department: u.department || '',
+    collegeId: u.collegeId || '',
+    academicYear: u.academicYear || null,
+    section: u.section || '',
+    bio: u.bio || '',
+    avatarUrl: u.avatarUrl || '',
+    isVerified: u.isVerified !== undefined ? u.isVerified : true,
+    isProfileComplete: Boolean(u.isProfileComplete),
+    skillsOffered: u.skillsOffered || [],
+    skillsNeeded: u.skillsNeeded || [],
+    skillLevel: u.skillLevel || 'intermediate',
+  };
+};
+
+const sanitizePublicUser = (u) => {
+  const idStr = (u._id || u.id || '').toString();
+  return {
+    id: idStr,
+    _id: idStr,
+    fullName: u.fullName,
+    collegeName: u.collegeName || '',
+    department: u.department || '',
+    academicYear: u.academicYear || null,
+    section: u.section || '',
+    bio: u.bio || '',
+    avatarUrl: u.avatarUrl || '',
+    isVerified: u.isVerified !== undefined ? u.isVerified : true,
+    isProfileComplete: Boolean(u.isProfileComplete),
+    skillsOffered: u.skillsOffered || [],
+    skillsNeeded: u.skillsNeeded || [],
+    skillLevel: u.skillLevel || 'intermediate',
+  };
+};
+
+const signAuthToken = (user) =>
+  jwt.sign(
+    {
+      uid: user.firebaseUid || '',
+      email: user.email,
+      id: (user._id || user.id).toString(),
+      role: user.role || 'student',
+    },
+    getJwtSecret(),
+    { expiresIn: JWT_EXPIRES_IN }
+  );
 
 /**
  * POST /api/v1/auth/verify
- * Accepts any standard email address.
+ * Verifies a Firebase ID token (in production) or dev mock token (only when MOCK_AUTH=true & non-prod).
  */
 const verifyTokenAndDomain = async (req, res) => {
   try {
-    const { idToken, domain, email } = req.body;
+    const { idToken, domain, email } = req.body || {};
+    const isProd = process.env.NODE_ENV === 'production';
 
-    const rawEmail = email || (domain && domain.includes('@') ? domain : `user@${domain || 'gmail.com'}`);
-    const check = validateInstitutionalEmail(rawEmail);
-    if (!check.valid) {
-      return sendError(res, check.reason, 400);
+    if (isProd && process.env.MOCK_AUTH === 'true') {
+      return sendError(res, 'MOCK_AUTH is disabled in production.', 403);
     }
 
-    let verifiedEmail = rawEmail.trim().toLowerCase();
-    let uid = `uid_${Date.now()}`;
+    let verifiedEmail = '';
+    let uid = '';
 
-    if (process.env.MOCK_AUTH !== 'true' && idToken && idToken !== 'mock_token') {
+    if (process.env.MOCK_AUTH !== 'true') {
+      if (!idToken || idToken === 'mock_token') {
+        return sendError(res, 'Valid Firebase bearer token is required.', 401);
+      }
       try {
         const decoded = await admin.auth().verifyIdToken(idToken);
         uid = decoded.uid;
-        if (decoded.email) verifiedEmail = decoded.email.toLowerCase().trim();
+        verifiedEmail = (decoded.email || '').toLowerCase().trim();
       } catch {
         return sendError(res, 'Missing or expired Firebase bearer token.', 401);
       }
+    } else {
+      const rawEmail = email || (domain && domain.includes('@') ? domain : '');
+      const check = validateInstitutionalEmail(rawEmail);
+      if (!check.valid) {
+        return sendError(res, check.reason, 400);
+      }
+      verifiedEmail = rawEmail.trim().toLowerCase();
+      uid = `uid_${crypto.randomBytes(8).toString('hex')}`;
     }
 
-    // Resolve or create user in StoreService
     let user = await StoreService.findUserByEmail(verifiedEmail);
     if (!user) {
       user = await StoreService.createUser({
@@ -52,25 +120,12 @@ const verifyTokenAndDomain = async (req, res) => {
       });
     }
 
-    const token = jwt.sign(
-      { uid: user.firebaseUid || uid, email: user.email, id: user._id },
-      JWT_SECRET,
-      { expiresIn: '7d' }
-    );
-
+    const token = signAuthToken(user);
     return sendSuccess(
       res,
       {
         token,
-        mockToken: token,
-        user: {
-          id: user._id,
-          email: user.email,
-          fullName: user.fullName,
-          collegeName: user.collegeName,
-          department: user.department,
-          isVerified: user.isVerified,
-        },
+        user: sanitizeUser(user),
       },
       'Authentication verified.'
     );
@@ -86,107 +141,71 @@ const verifyTokenAndDomain = async (req, res) => {
  */
 const getSession = async (req, res) => {
   try {
-    const user = req.user;
-    if (!user) {
+    if (!req.user) {
       return sendError(res, 'Unauthorized', 401);
     }
-    return sendSuccess(res, {
-      id: user._id,
-      email: user.email,
-      fullName: user.fullName,
-      collegeName: user.collegeName || '',
-      department: user.department || '',
-      collegeId: user.collegeId || '',
-      academicYear: user.academicYear || null,
-      section: user.section || '',
-      bio: user.bio || '',
-      isVerified: user.isVerified,
-      isProfileComplete: Boolean(user.isProfileComplete),
-      skillsOffered: user.skillsOffered || [],
-      skillsNeeded: user.skillsNeeded || [],
-    });
+    return sendSuccess(res, sanitizeUser(req.user));
   } catch (err) {
     console.error('Session error:', err);
     return sendError(res, 'Failed to fetch session', 500);
   }
 };
 
-const sanitizeUser = (u) => {
-  const idStr = (u._id || u.id || '').toString();
-  return {
-    id: idStr,
-    _id: idStr,
-    email: u.email,
-    fullName: u.fullName,
-    collegeName: u.collegeName || '',
-    department: u.department || '',
-    collegeId: u.collegeId || '',
-    academicYear: u.academicYear || null,
-    section: u.section || '',
-    bio: u.bio || '',
-    isVerified: u.isVerified !== undefined ? u.isVerified : true,
-    isProfileComplete: Boolean(u.isProfileComplete),
-    skillsOffered: u.skillsOffered || [],
-    skillsNeeded: u.skillsNeeded || [],
-  };
-};
-
 /**
  * POST /api/v1/auth/register
- * Allows any valid normal or personal email address (Gmail, Yahoo, Outlook, student email, etc.).
- * If the user already exists, seamlessly logs them in and updates profile details.
+ * Creates a new student account with a bcrypt-hashed password.
  */
 const register = async (req, res) => {
   try {
-    const { email, fullName, department, collegeName } = req.body;
+    const { email, password, fullName, department, collegeName } = req.body || {};
 
     const check = validateInstitutionalEmail(email);
     if (!check.valid) {
       return sendError(res, check.reason, 400);
     }
 
-    const cleanEmail = email.trim().toLowerCase();
-    let user = await StoreService.findUserByEmail(cleanEmail);
-
-    if (user) {
-      // User exists: update optional details and log them in smoothly
-      const updates = {};
-      if (fullName && fullName.trim()) updates.fullName = fullName.trim();
-      if (collegeName && collegeName.trim()) updates.collegeName = collegeName.trim();
-      if (department && department.trim()) updates.department = department.trim();
-
-      if (Object.keys(updates).length > 0) {
-        const updated = await StoreService.updateUser(user._id, updates);
-        if (updated) user = updated;
-      }
-    } else {
-      // Create new user with NO auto-filled academic details
-      user = await StoreService.createUser({
-        firebaseUid: `uid_${Date.now()}`,
-        email: cleanEmail,
-        fullName: (fullName && fullName.trim()) || cleanEmail.split('@')[0],
-        collegeName: (collegeName && collegeName.trim()) || '',
-        department: (department && department.trim()) || '',
-        collegeId: '',
-        academicYear: null,
-        section: '',
-        bio: '',
-        skillsOffered: [],
-        skillsNeeded: [],
-        isVerified: true,
-        isProfileComplete: false,
-      });
+    if (!password || typeof password !== 'string' || password.length < 8) {
+      return sendError(res, 'Password must be at least 8 characters long.', 400);
     }
 
-    const safeUser = sanitizeUser(user);
-    const token = jwt.sign(
-      { uid: safeUser.firebaseUid || user.firebaseUid, email: safeUser.email, id: safeUser.id },
-      JWT_SECRET,
-      { expiresIn: '7d' }
-    );
+    if (!fullName || typeof fullName !== 'string' || fullName.trim().length < 2) {
+      return sendError(res, 'Full name must be at least 2 characters.', 400);
+    }
 
-    return sendSuccess(res, { token, mockToken: token, user: safeUser }, 'Account authenticated successfully', 200);
+    const cleanEmail = email.trim().toLowerCase();
+    const existingUser = await StoreService.findUserByEmail(cleanEmail);
+    if (existingUser) {
+      return sendError(res, 'An account with this email already exists. Please log in.', 409);
+    }
+
+    const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+
+    const user = await StoreService.createUser({
+      firebaseUid: `local_${crypto.randomBytes(12).toString('hex')}`,
+      email: cleanEmail,
+      passwordHash,
+      fullName: fullName.trim(),
+      collegeName: (collegeName && collegeName.trim()) || '',
+      department: (department && department.trim()) || '',
+      collegeId: '',
+      academicYear: null,
+      section: '',
+      bio: '',
+      skillsOffered: [],
+      skillsNeeded: [],
+      isVerified: true,
+      isProfileComplete: false,
+      role: 'student',
+    });
+
+    const safeUser = sanitizeUser(user);
+    const token = signAuthToken(user);
+
+    return sendSuccess(res, { token, user: safeUser }, 'Account created successfully', 201);
   } catch (err) {
+    if (err && err.code === 11000) {
+      return sendError(res, 'An account with this email already exists. Please log in.', 409);
+    }
     console.error('Register error:', err);
     return sendError(res, 'Registration failed. Please try again.', 500);
   }
@@ -194,47 +213,37 @@ const register = async (req, res) => {
 
 /**
  * POST /api/v1/auth/login
- * Allows any valid email address. Auto-provisions on first sign-in if not yet registered.
+ * Authenticates an existing student account using email + bcrypt password verification.
  */
 const login = async (req, res) => {
   try {
-    const { email } = req.body;
+    const { email, password } = req.body || {};
 
     const check = validateInstitutionalEmail(email);
     if (!check.valid) {
       return sendError(res, check.reason, 400);
     }
 
-    const cleanEmail = email.trim().toLowerCase();
-    let user = await StoreService.findUserByEmail(cleanEmail);
+    if (!password || typeof password !== 'string') {
+      return sendError(res, 'Password is required.', 400);
+    }
 
-    if (!user) {
-      // Auto-provision user on login with blank academic details
-      user = await StoreService.createUser({
-        firebaseUid: `uid_${Date.now()}`,
-        email: cleanEmail,
-        fullName: cleanEmail.split('@')[0].replace(/[._]/g, ' '),
-        department: '',
-        collegeName: '',
-        collegeId: '',
-        academicYear: null,
-        section: '',
-        bio: '',
-        skillsOffered: [],
-        skillsNeeded: [],
-        isVerified: true,
-        isProfileComplete: false,
-      });
+    const cleanEmail = email.trim().toLowerCase();
+    const user = await StoreService.findUserByEmail(cleanEmail, { includePassword: true });
+
+    if (!user || !user.passwordHash) {
+      return sendError(res, 'Invalid email or password.', 401);
+    }
+
+    const isMatch = await bcrypt.compare(password, user.passwordHash);
+    if (!isMatch) {
+      return sendError(res, 'Invalid email or password.', 401);
     }
 
     const safeUser = sanitizeUser(user);
-    const token = jwt.sign(
-      { uid: safeUser.firebaseUid || user.firebaseUid, email: safeUser.email, id: safeUser.id },
-      JWT_SECRET,
-      { expiresIn: '7d' }
-    );
+    const token = signAuthToken(user);
 
-    return sendSuccess(res, { token, mockToken: token, user: safeUser }, 'Logged in successfully');
+    return sendSuccess(res, { token, user: safeUser }, 'Logged in successfully');
   } catch (err) {
     console.error('Login error:', err);
     return sendError(res, 'Login failed', 500);
@@ -247,4 +256,5 @@ module.exports = {
   register,
   login,
   sanitizeUser,
+  sanitizePublicUser,
 };

@@ -1,23 +1,75 @@
+const jwt = require('jsonwebtoken');
+const { getJwtSecret } = require('../config/jwt');
 const CryptoService = require('../services/cryptoService');
 const StoreService = require('../services/storeService');
 
+const isUserInConversation = (conv, user) => {
+  if (!conv || !user) return false;
+  const uid = user._id.toString();
+  const email = (user.email || '').toLowerCase();
+  return (conv.participants || []).some(
+    (p) => (uid && p.id === uid) || (email && (p.email || '').toLowerCase() === email)
+  );
+};
+
+const roomIdIncludesUser = (roomId, user) => {
+  const uid = user?._id?.toString();
+  return Boolean(roomId && uid && roomId.includes(uid));
+};
+
 const initSocketHandlers = (io) => {
-  // Track message rates per socket: map of socket.id -> array of timestamps
+  // Track message rates per user: map of userId -> array of timestamps
   const messageTracker = new Map();
 
-  io.on('connection', (socket) => {
-    console.log(`🔌 Client connected to WebSocket: ${socket.id}`);
-    messageTracker.set(socket.id, []);
+  // Authenticate every WebSocket connection with JWT
+  io.use(async (socket, next) => {
+    try {
+      const authHeader = socket.handshake.headers?.authorization || '';
+      const token =
+        socket.handshake.auth?.token ||
+        (authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null);
 
-    /**
-     * Event: join_study_room
-     * Per API Reference:
-     * socket.emit('join_study_room', { roomId: 'dbms_sec_a' });
-     */
+      if (!token) {
+        return next(new Error('Unauthorized: Missing authentication token'));
+      }
+
+      const decoded = jwt.verify(token, getJwtSecret());
+      let user = null;
+      if (decoded.id) user = await StoreService.findUserById(decoded.id);
+      if (!user && decoded.email) user = await StoreService.findUserByEmail(decoded.email);
+
+      if (!user) {
+        return next(new Error('Unauthorized: User not found'));
+      }
+
+      socket.user = user;
+      return next();
+    } catch {
+      return next(new Error('Unauthorized: Invalid or expired token'));
+    }
+  });
+
+  const checkRateLimit = (socket) => {
+    const key = socket.user._id.toString();
+    const now = Date.now();
+    let timestamps = messageTracker.get(key) || [];
+    timestamps = timestamps.filter((t) => now - t < 60000);
+    if (timestamps.length >= 30) {
+      socket.emit('error', { message: 'Chat rate limit reached (max 30 msgs/min).' });
+      return false;
+    }
+    timestamps.push(now);
+    messageTracker.set(key, timestamps);
+    return true;
+  };
+
+  io.on('connection', (socket) => {
+    const user = socket.user;
+    console.log(`🔌 Client connected to WebSocket: ${socket.id} (${user._id})`);
+
     socket.on('join_study_room', (data) => {
       const roomId = data?.roomId || 'default_study_room';
       socket.join(roomId);
-      console.log(`👥 Socket ${socket.id} joined study room: ${roomId}`);
       socket.emit('room_joined', {
         roomId,
         status: 'success',
@@ -25,21 +77,29 @@ const initSocketHandlers = (io) => {
       });
     });
 
-    /**
-     * Event: join_direct_chat
-     * 1-on-1 Buyer <-> Seller chat room for a marketplace item
-     */
-    socket.on('join_direct_chat', (data) => {
+    socket.on('join_direct_chat', async (data) => {
       const roomId = data?.roomId;
       if (!roomId) return;
-      socket.join(roomId);
-      socket.emit('direct_chat_joined', { roomId, status: 'success' });
+
+      try {
+        const conv = await StoreService.getConversationByRoomId(roomId);
+        if (conv && !isUserInConversation(conv, user)) {
+          socket.emit('error', { message: 'Forbidden: Not a participant in this chat.' });
+          return;
+        }
+        if (!conv && !roomIdIncludesUser(roomId, user)) {
+          socket.emit('error', { message: 'Forbidden: Not a participant in this chat.' });
+          return;
+        }
+
+        socket.join(roomId);
+        socket.emit('direct_chat_joined', { roomId, status: 'success' });
+      } catch (err) {
+        console.error('join_direct_chat error:', err);
+        socket.emit('error', { message: 'Failed to join chat room.' });
+      }
     });
 
-    /**
-     * Event: send_direct_message
-     * Real-time persisted 1-on-1 message between buyer and seller
-     */
     socket.on('send_direct_message', async (payload) => {
       const {
         roomId,
@@ -49,25 +109,23 @@ const initSocketHandlers = (io) => {
         type,
         participants = [],
         message,
-        senderId,
-        senderName,
-        senderEmail,
       } = payload || {};
-      const now = Date.now();
 
-      // Throttling check: max 30 messages/minute
-      let timestamps = messageTracker.get(socket.id) || [];
-      timestamps = timestamps.filter((t) => now - t < 60000);
-      if (timestamps.length >= 30) {
-        socket.emit('error', { message: 'Chat rate limit reached (max 30 msgs/min).' });
-        return;
-      }
-      timestamps.push(now);
-      messageTracker.set(socket.id, timestamps);
-
+      if (!checkRateLimit(socket)) return;
       if (!roomId || !message || !message.toString().trim()) return;
 
       try {
+        const conv = await StoreService.getConversationByRoomId(roomId);
+        if (conv && !isUserInConversation(conv, user)) {
+          socket.emit('error', { message: 'Forbidden: Not a participant in this chat.' });
+          return;
+        }
+        if (!conv && !roomIdIncludesUser(roomId, user)) {
+          socket.emit('error', { message: 'Forbidden: Not a participant in this chat.' });
+          return;
+        }
+
+        // Always derive sender identity from verified socket.user
         const saved = await StoreService.addDirectMessage({
           roomId,
           listingId,
@@ -75,9 +133,9 @@ const initSocketHandlers = (io) => {
           listingPrice,
           type,
           participants,
-          senderId,
-          senderName: senderName || 'Peer Student',
-          senderEmail: senderEmail || '',
+          senderId: user._id,
+          senderName: user.fullName || 'Peer Student',
+          senderEmail: user.email || '',
           message: message.toString().trim(),
         });
         io.to(roomId).emit('receive_direct_message', saved);
@@ -87,45 +145,24 @@ const initSocketHandlers = (io) => {
       }
     });
 
-    /**
-     * Event: study_room_message
-     * Instant peer study chat with 30 msgs/minute throttling
-     */
     socket.on('send_message', (payload) => {
-      const { roomId, message, senderName, senderEmail } = payload || {};
-      const now = Date.now();
+      const { roomId, message } = payload || {};
+      if (!checkRateLimit(socket)) return;
 
-      // Throttling check: max 30 messages/minute
-      let timestamps = messageTracker.get(socket.id) || [];
-      timestamps = timestamps.filter((t) => now - t < 60000);
-      if (timestamps.length >= 30) {
-        socket.emit('error', { message: 'Chat rate limit reached (max 30 msgs/min).' });
-        return;
-      }
-      timestamps.push(now);
-      messageTracker.set(socket.id, timestamps);
-
-      if (roomId && message) {
+      if (roomId && message && message.toString().trim()) {
         io.to(roomId).emit('receive_message', {
-          id: `msg_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+          id: `msg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           roomId,
-          message,
-          senderName: senderName || 'Peer Student',
-          senderEmail: senderEmail || '',
+          message: message.toString().trim().slice(0, 2000),
+          senderId: user._id.toString(),
+          senderName: user.fullName || 'Peer Student',
           timestamp: new Date().toISOString(),
         });
       }
     });
 
-    /**
-     * Event: verify_handshake_qr
-     * Per API Reference:
-     * socket.emit('verify_handshake_qr', { transactionId: 'tx_9921', otp: '4829' });
-     */
     socket.on('verify_handshake_qr', async (data) => {
       const { transactionId, otp, qrPayload } = data || {};
-      console.log(`🤝 Handshake verify requested for tx: ${transactionId}`);
-
       try {
         const tx = await StoreService.findTransactionById(transactionId);
         if (!tx) {
@@ -136,10 +173,27 @@ const initSocketHandlers = (io) => {
           return;
         }
 
-        if (tx.status === 'completed') {
+        const uid = user._id.toString();
+        if (tx.buyerId?.toString() !== uid && tx.sellerId?.toString() !== uid) {
           socket.emit('handshake_result', {
             status: 'error',
-            message: 'Transaction already completed.',
+            message: 'Forbidden: Not authorized for this transaction.',
+          });
+          return;
+        }
+
+        if (tx.status !== 'pending') {
+          socket.emit('handshake_result', {
+            status: 'error',
+            message: `Transaction is already ${tx.status}.`,
+          });
+          return;
+        }
+
+        if ((tx.failedAttempts || 0) >= 5) {
+          socket.emit('handshake_result', {
+            status: 'error',
+            message: 'Too many failed attempts. Handshake locked for security.',
           });
           return;
         }
@@ -147,13 +201,14 @@ const initSocketHandlers = (io) => {
         let submittedOTP = otp;
         if (!submittedOTP && qrPayload) {
           const decoded = CryptoService.verifyQRPayload(qrPayload);
-          if (decoded && decoded.transactionId === transactionId) {
+          if (decoded && decoded.transactionId === transactionId.toString()) {
             submittedOTP = decoded.otp;
           }
         }
 
         const isValid = CryptoService.verifyOTPHash(submittedOTP, tx.otpHash);
         if (!isValid) {
+          await StoreService.incrementFailedAttempts(transactionId);
           socket.emit('handshake_result', {
             status: 'error',
             message: 'Invalid OTP or QR code.',
@@ -161,17 +216,22 @@ const initSocketHandlers = (io) => {
           return;
         }
 
-        // Complete transaction atomically
         const completed = await StoreService.completeTransaction(transactionId);
+        if (!completed) {
+          socket.emit('handshake_result', {
+            status: 'error',
+            message: 'Transaction was already completed or cancelled.',
+          });
+          return;
+        }
 
         const resultPayload = {
           status: 'verified',
-          transactionId,
+          transactionId: completed._id.toString(),
           completedAt: completed.completedAt,
           message: 'Physical handshake verified! Purchase completed.',
         };
 
-        // Notify caller and broadcast to transaction room
         socket.emit('handshake_result', resultPayload);
         io.to(`tx_${transactionId}`).emit('transaction_completed', resultPayload);
       } catch (err) {
@@ -184,7 +244,15 @@ const initSocketHandlers = (io) => {
     });
 
     socket.on('disconnect', () => {
-      messageTracker.delete(socket.id);
+      // Keep rate limit bucket briefly only if needed; clean up if empty
+      const key = user._id.toString();
+      const now = Date.now();
+      const recent = (messageTracker.get(key) || []).filter((t) => now - t < 60000);
+      if (recent.length === 0) {
+        messageTracker.delete(key);
+      } else {
+        messageTracker.set(key, recent);
+      }
     });
   });
 };

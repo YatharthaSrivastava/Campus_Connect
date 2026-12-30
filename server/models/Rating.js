@@ -6,6 +6,7 @@ const ratingSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Transaction',
       required: false,
+      default: null,
     },
     reviewerId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -33,6 +34,7 @@ const ratingSchema = new mongoose.Schema(
       type: String,
       trim: true,
       maxlength: 500,
+      default: '',
     },
   },
   {
@@ -40,4 +42,12 @@ const ratingSchema = new mongoose.Schema(
   }
 );
 
-module.exports = mongoose.model('Rating', ratingSchema);
+ratingSchema.index(
+  { transactionId: 1, reviewerId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { transactionId: { $type: 'objectId' } },
+  }
+);
+
+module.exports = mongoose.models.Rating || mongoose.model('Rating', ratingSchema);

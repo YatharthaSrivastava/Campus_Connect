@@ -1,14 +1,15 @@
 const StoreService = require('../services/storeService');
+const { sanitizePublicUser } = require('./authController');
 const { sendSuccess, sendError } = require('../utils/apiResponse');
 
 /**
  * GET /api/v1/skills/match
- * Query Params: subjectCode, skillLevel
- * Matches user with peers for 1-on-1 tutoring / code reviews.
+ * Query Params: subjectCode, skillLevel, department, page, limit
+ * Matches user with peers from the same college for 1-on-1 tutoring / code reviews.
  */
 const matchSkills = async (req, res) => {
   try {
-    const { subjectCode, skillLevel, department } = req.query;
+    const { subjectCode, skillLevel, department, page, limit } = req.query;
     const userCollege = (req.user?.collegeName || '').trim();
 
     if (!userCollege) {
@@ -24,13 +25,14 @@ const matchSkills = async (req, res) => {
       skillLevel,
       subjectCode,
       collegeName: userCollege,
+      page,
+      limit,
     });
 
-    // Exclude current user from matching themselves
     const currentUserId = req.user?._id?.toString();
-    const filteredPeers = peers.filter(
-      (p) => p._id.toString() !== currentUserId
-    );
+    const filteredPeers = peers
+      .filter((p) => p._id.toString() !== currentUserId)
+      .map(sanitizePublicUser);
 
     return sendSuccess(
       res,

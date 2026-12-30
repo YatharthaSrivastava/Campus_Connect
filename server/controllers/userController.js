@@ -1,4 +1,5 @@
 const StoreService = require('../services/storeService');
+const { sanitizePublicUser } = require('./authController');
 const { sendSuccess, sendError } = require('../utils/apiResponse');
 
 /**
@@ -17,6 +18,7 @@ const updateProfile = async (req, res) => {
       'avatarUrl',
       'skillsOffered',
       'skillsNeeded',
+      'skillLevel',
     ];
 
     const updates = {};
@@ -57,8 +59,10 @@ const getUserById = async (req, res) => {
     if (!user) {
       return sendError(res, 'User not found', 404);
     }
-    return sendSuccess(res, user);
+    const isSelf = user._id.toString() === req.user?._id?.toString();
+    return sendSuccess(res, isSelf ? user : sanitizePublicUser(user));
   } catch (err) {
+    console.error('getUserById error:', err);
     return sendError(res, 'Failed to fetch user', 500);
   }
 };
@@ -68,13 +72,15 @@ const getUserById = async (req, res) => {
  */
 const searchUsers = async (req, res) => {
   try {
-    const { skill, department } = req.query;
+    const { skill, department, page, limit } = req.query;
     const users = await StoreService.searchUsers({
       department,
       subjectCode: skill,
       collegeName: req.user?.collegeName || '',
+      page,
+      limit,
     });
-    return sendSuccess(res, users, 'Peers found');
+    return sendSuccess(res, users.map(sanitizePublicUser), 'Peers found');
   } catch (err) {
     console.error('searchUsers error:', err);
     return sendError(res, 'Failed to search users', 500);
@@ -93,9 +99,12 @@ const getLeaderboard = async (req, res) => {
     }
     const users = await StoreService.searchUsers({ collegeName: userCollege });
     const currentUserId = req.user?._id?.toString();
-    const peers = users.filter((u) => u._id.toString() !== currentUserId);
+    const peers = users
+      .filter((u) => u._id.toString() !== currentUserId)
+      .map(sanitizePublicUser);
     return sendSuccess(res, peers, 'Same-college peers');
   } catch (err) {
+    console.error('getLeaderboard error:', err);
     return sendError(res, 'Failed to fetch members', 500);
   }
 };

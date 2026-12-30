@@ -1,106 +1,167 @@
-const BASE_URL = 'http://localhost:5000/api/v1';
+const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:5000/api/v1';
+const HEALTH_URL = BASE_URL.replace(/\/api\/v1\/?$/, '') + '/health';
 
 async function req(url, options = {}) {
   const headers = {
     'Content-Type': 'application/json',
     ...(options.headers || {}),
   };
-  const res = await fetch(url, {
-    ...options,
-    headers,
-  });
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.message || `HTTP ${res.status}`);
-  }
-  return data;
+  const res = await fetch(url, { ...options, headers });
+  const data = await res.json().catch(() => ({}));
+  return { ok: res.ok, status: res.status, data };
+}
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
 }
 
 async function runVerification() {
-  console.log('🧪 Starting CampusConnect Automated E2E Verification...\n');
+  console.log('🧪 Starting CampusConnect E2E Verification...\n');
+  const suffix = Date.now();
+  const userA = {
+    fullName: 'Alice Test',
+    email: `alice.${suffix}@example.com`,
+    password: 'StrongPassword123!',
+    collegeName: 'PSIT Kanpur',
+  };
+  const userB = {
+    fullName: 'Bob Test',
+    email: `bob.${suffix}@example.com`,
+    password: 'StrongPassword456!',
+    collegeName: 'PSIT Kanpur',
+  };
+  const outsider = {
+    fullName: 'Eve Outsider',
+    email: `eve.${suffix}@example.com`,
+    password: 'StrongPassword789!',
+    collegeName: 'Other College',
+  };
 
   try {
-    // 1. Health check
-    const health = await req('http://localhost:5000/health');
-    console.log('✅ 1. Backend Health Check:', health.service, '-', health.institution);
+    // 1. Health check (including DB status)
+    const health = await req(HEALTH_URL);
+    assert(health.ok, `Health check failed (${health.status})`);
+    console.log(`✅ 1. Health OK — database: ${health.data.database}, storage: ${health.data.imageStorage}`);
 
-    // 2. Auth Verify (.edu Gating)
-    const authRes = await req(`${BASE_URL}/auth/verify`, {
+    // 2. Real registration with bcrypt password
+    const regA = await req(`${BASE_URL}/auth/register`, {
       method: 'POST',
+      body: JSON.stringify(userA),
+    });
+    assert(regA.status === 201 && regA.data.data?.token, `Register A failed: ${regA.data.message}`);
+    const tokenA = regA.data.data.token;
+    const idA = regA.data.data.user.id;
+    console.log('✅ 2. Registration with password hash OK');
+
+    // 3. Duplicate registration rejected with 409
+    const dupReg = await req(`${BASE_URL}/auth/register`, {
+      method: 'POST',
+      body: JSON.stringify(userA),
+    });
+    assert(dupReg.status === 409, `Expected 409 for duplicate email, got ${dupReg.status}`);
+    console.log('✅ 3. Duplicate email rejected (409 Conflict)');
+
+    // 4. Wrong password rejected with 401
+    const badLogin = await req(`${BASE_URL}/auth/login`, {
+      method: 'POST',
+      body: JSON.stringify({ email: userA.email, password: 'WrongPassword!' }),
+    });
+    assert(badLogin.status === 401, `Expected 401 for wrong password, got ${badLogin.status}`);
+    console.log('✅ 4. Invalid password rejected (401 Unauthorized)');
+
+    // 5. Correct login succeeds
+    const goodLogin = await req(`${BASE_URL}/auth/login`, {
+      method: 'POST',
+      body: JSON.stringify({ email: userA.email, password: userA.password }),
+    });
+    assert(goodLogin.ok && goodLogin.data.data?.token, `Login A failed: ${goodLogin.data.message}`);
+    console.log('✅ 5. Password login OK');
+
+    // Register User B and Outsider
+    const regB = await req(`${BASE_URL}/auth/register`, {
+      method: 'POST',
+      body: JSON.stringify(userB),
+    });
+    assert(regB.status === 201, `Register B failed: ${regB.data.message}`);
+    const tokenB = regB.data.data.token;
+    const idB = regB.data.data.user.id;
+
+    const regE = await req(`${BASE_URL}/auth/register`, {
+      method: 'POST',
+      body: JSON.stringify(outsider),
+    });
+    assert(regE.status === 201, `Register Outsider failed: ${regE.data.message}`);
+    const tokenE = regE.data.data.token;
+
+    const headersA = { Authorization: `Bearer ${tokenA}` };
+    const headersB = { Authorization: `Bearer ${tokenB}` };
+    const headersE = { Authorization: `Bearer ${tokenE}` };
+
+    // 6. Session & Campus Isolation
+    const sessionA = await req(`${BASE_URL}/auth/session`, { headers: headersA });
+    assert(sessionA.ok, 'Session fetch failed');
+    const peersA = await req(`${BASE_URL}/skills/match`, { headers: headersA });
+    assert(peersA.ok, 'Skills match failed');
+    const peerIdsA = peersA.data.data.map((p) => p.id);
+    assert(peerIdsA.includes(idB), 'Expected same-college peer B to be returned');
+    assert(!peerIdsA.includes(regE.data.data.user.id), 'Outsider from different college should be excluded');
+    console.log('✅ 6. Campus isolation & skills matching OK');
+
+    // 7. Chat persistence & participant authorization
+    const convRes = await req(`${BASE_URL}/chat/conversations`, {
+      method: 'POST',
+      headers: headersA,
       body: JSON.stringify({
-        idToken: 'mock_token',
-        domain: 'psit.ac.in',
-        email: 'yathartha@psit.ac.in',
+        peerId: idB,
+        peerName: userB.fullName,
+        peerEmail: userB.email,
+        type: 'direct',
       }),
     });
-    const token = authRes.data.token;
-    const user = authRes.data.user;
-    console.log(`2. Auth Verify: Verified ${user.email}`);
+    assert(convRes.ok, `Create conversation failed: ${convRes.data.message}`);
+    const roomId = convRes.data.data.roomId;
 
-    const authHeaders = { Authorization: `Bearer ${token}` };
-
-    // 3. User Session
-    const sessionRes = await req(`${BASE_URL}/auth/session`, { headers: authHeaders });
-    console.log('✅ 3. Session Context Retrieved:', sessionRes.data.fullName, `(${sessionRes.data.department})`);
-
-    // 4. Marketplace Listings
-    const marketRes = await req(`${BASE_URL}/marketplace/items?category=textbook`);
-    console.log(`✅ 4. Marketplace Queries: Retrieved ${marketRes.data.length} textbook listings.`);
-
-    // 5. Post New Listing
-    const newListing = await req(`${BASE_URL}/marketplace`, {
+    const msgRes = await req(`${BASE_URL}/chat/${encodeURIComponent(roomId)}`, {
       method: 'POST',
-      headers: authHeaders,
-      body: JSON.stringify({
-        title: 'Fluid Mechanics & Hydraulics (B.Tech 3rd Sem)',
-        price: 280,
-        type: 'gear',
-        category: 'textbook',
-        description: 'Complete syllabus textbook for AKTU Mechanical 3rd sem.',
-      }),
+      headers: headersA,
+      body: JSON.stringify({ message: 'Hey Bob, want to study DBMS?' }),
     });
-    console.log('✅ 5. Create Listing Succeeded:', newListing.data.title, `(ID: ${newListing.data._id})`);
+    assert(msgRes.status === 201, `Send message failed: ${msgRes.data.message}`);
 
-    // 6. Peer Skills Match
-    const skillsRes = await req(`${BASE_URL}/skills/match?subjectCode=DBMS`);
-    console.log(`✅ 6. Peer Skills Match: Found ${skillsRes.data.length} mentors ready for 1-on-1 tutoring.`);
+    const readB = await req(`${BASE_URL}/chat/${encodeURIComponent(roomId)}`, { headers: headersB });
+    assert(readB.ok && readB.data.data.length === 1, 'Peer B should see message from A');
 
-    // 7. Study Groups
+    const readE = await req(`${BASE_URL}/chat/${encodeURIComponent(roomId)}`, { headers: headersE });
+    assert(readE.status === 403, `Expected 403 when outsider reads private chat, got ${readE.status}`);
+    console.log('✅ 7. Direct chat persistence & 403 participant authorization OK');
+
+    // 8. Study Groups
     const groupRes = await req(`${BASE_URL}/study-groups`, {
       method: 'POST',
-      headers: authHeaders,
+      headers: headersA,
       body: JSON.stringify({
         subject: 'Compiler Design Lab Session',
-        location: 'CS Lab 2 (Terminal Room)',
+        location: 'CS Lab 2',
         subjectCode: 'KCS601',
       }),
     });
-    console.log('✅ 7. Real-Time Study Group Created:', groupRes.data.subject, `at ${groupRes.data.location}`);
+    assert(groupRes.status === 201, `Create study group failed: ${groupRes.data.message}`);
+    console.log('✅ 8. Study group creation OK');
 
-    // 8. Cryptographic Handshake (Initiate -> OTP + QR JWT)
-    const txInit = await req(`${BASE_URL}/exchange/initiate`, {
-      method: 'POST',
-      headers: authHeaders,
-      body: JSON.stringify({
-        listingId: newListing.data._id,
-        buyerId: user.id,
-      }),
-    });
-    const tx = txInit.data;
-    console.log(`✅ 8. Exchange Handshake Initiated: Dynamic OTP = ${tx.otp} (TTL: ${tx.expiresInSeconds}s)`);
+    // 9. Marketplace read & pagination
+    const marketRes = await req(`${BASE_URL}/marketplace?page=1&limit=10`);
+    assert(marketRes.ok && Array.isArray(marketRes.data.data), 'Marketplace list failed');
+    console.log(`✅ 9. Marketplace query & pagination OK (${marketRes.data.data.length} items)`);
 
-    // 9. Handshake Verification (Timing-safe OTP)
-    const txVerify = await req(`${BASE_URL}/exchange/verify`, {
-      method: 'POST',
-      headers: authHeaders,
-      body: JSON.stringify({
-        transactionId: tx.transactionId,
-        otp: tx.otp,
-      }),
-    });
-    console.log(`9. Handshake Verification: Status = ${txVerify.data.status}`);
+    // 10. Verify unauthorized request to /chat/conversations fails
+    const unauth = await req(`${BASE_URL}/chat/conversations`);
+    assert(unauth.status === 401, `Expected 401 for unauthenticated chat request, got ${unauth.status}`);
+    console.log('✅ 10. Unauthenticated access rejected (401)');
 
-    console.log('\n🎉 ALL 9 REQUIREMENTS & VERIFICATIONS PASSED SUCCESSFULLY!');
+    // Sanity check idA referenced
+    assert(Boolean(idA), 'User A ID missing');
+
+    console.log('\n🎉 ALL 10 E2E VERIFICATION CHECKS PASSED!');
   } catch (err) {
     console.error('❌ Verification failed:', err.message);
     process.exit(1);

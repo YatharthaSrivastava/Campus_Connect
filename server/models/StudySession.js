@@ -21,7 +21,19 @@ const studySessionSchema = new mongoose.Schema(
     },
     creatorName: {
       type: String,
-      default: 'PSIT Student',
+      default: 'Verified Student',
+    },
+    collegeName: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    collegeNameLower: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      default: '',
+      index: true,
     },
     location: {
       type: String,
@@ -32,11 +44,9 @@ const studySessionSchema = new mongoose.Schema(
       type: {
         type: String,
         enum: ['Point'],
-        default: 'Point',
       },
       coordinates: {
-        type: [Number], // [longitude, latitude] e.g. [80.1983, 26.4729] for PSIT
-        default: [80.1983, 26.4729],
+        type: [Number], // [longitude, latitude]
       },
     },
     attendeeList: [
@@ -48,6 +58,8 @@ const studySessionSchema = new mongoose.Schema(
     maxParticipants: {
       type: Number,
       default: 6,
+      min: 2,
+      max: 50,
     },
     status: {
       type: String,
@@ -58,10 +70,12 @@ const studySessionSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Geospatial Index specified in DDD: 2dsphere index for Mapbox spatial queries
-studySessionSchema.index({ locationCoordinates: '2dsphere' });
+studySessionSchema.pre('save', function () {
+  this.collegeNameLower = (this.collegeName || '').trim().toLowerCase();
+});
 
-// TTL Index specified in DDD: Temporary session state with TTL expiration (24h)
+studySessionSchema.index({ locationCoordinates: '2dsphere' }, { sparse: true });
+studySessionSchema.index({ collegeNameLower: 1, status: 1, createdAt: -1 });
 studySessionSchema.index({ createdAt: 1 }, { expireAfterSeconds: 86400 });
 
 module.exports = mongoose.models.StudySession || mongoose.model('StudySession', studySessionSchema);

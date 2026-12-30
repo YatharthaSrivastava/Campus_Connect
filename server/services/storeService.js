@@ -1,69 +1,86 @@
 const crypto = require('crypto');
+const mongoose = require('mongoose');
 const { getIsConnected } = require('../config/db');
 const User = require('../models/User');
 const Listing = require('../models/Listing');
 const StudySession = require('../models/StudySession');
 const Transaction = require('../models/Transaction');
 const Rating = require('../models/Rating');
+const Conversation = require('../models/Conversation');
+const ChatMessage = require('../models/ChatMessage');
 
-// ── In-Memory Collections (No hardcoded peers — real signups only) ──────────
+// ── In-Memory Collections (Dev fallback only — no hardcoded peers/groups) ───
 const memoryRatings = [];
 const memoryUsers = [];
-
-// Mismatched stock-photo demo listings removed after Gemini image verification.
-// Only real user-submitted listings that pass verifyListingImage appear here.
 const memoryListings = [];
-
-const memoryStudySessions = [
-  {
-    _id: '64f3c4d5e6f7a8b9c00201',
-    subjectCode: 'KCS501',
-    subject: 'DBMS (Database Management Systems)',
-    creatorId: '64f1a2b3c4d5e6f7a8b9c002',
-    creatorName: 'Priya Sharma',
-    location: 'Library Pod 3 (Quiet Study Zone)',
-    locationCoordinates: {
-      type: 'Point',
-      coordinates: [80.1983, 26.4729],
-    },
-    attendeeList: ['64f1a2b3c4d5e6f7a8b9c002', '64f1a2b3c4d5e6f7a8b9c001'],
-    maxParticipants: 5,
-    status: 'active',
-    createdAt: new Date(),
-  },
-  {
-    _id: '64f3c4d5e6f7a8b9c00202',
-    subjectCode: 'KCS401',
-    subject: 'Operating Systems - Process Scheduling',
-    creatorId: '64f1a2b3c4d5e6f7a8b9c003',
-    creatorName: 'Aman Verma',
-    location: 'CS Lab 2 (Terminal Room)',
-    locationCoordinates: {
-      type: 'Point',
-      coordinates: [80.1985, 26.4731],
-    },
-    attendeeList: ['64f1a2b3c4d5e6f7a8b9c003'],
-    maxParticipants: 6,
-    status: 'active',
-    createdAt: new Date(),
-  },
-];
-
+const memoryStudySessions = [];
 const memoryTransactions = [];
 const memoryChatMessages = [];
 const memoryConversations = [];
 
+const isValidObjectId = (id) => Boolean(id) && mongoose.Types.ObjectId.isValid(id.toString());
+
+const clampPagination = (page = 1, limit = 20, maxLimit = 50) => {
+  const safePage = Math.max(1, parseInt(page, 10) || 1);
+  const safeLimit = Math.min(maxLimit, Math.max(1, parseInt(limit, 10) || 20));
+  return { page: safePage, limit: safeLimit, skip: (safePage - 1) * safeLimit };
+};
+
+const normalizeMessageDoc = (doc) => ({
+  id: (doc._id || doc.id).toString(),
+  roomId: doc.roomId,
+  listingId: doc.listingId || null,
+  senderId: doc.senderId ? doc.senderId.toString() : '',
+  senderName: doc.senderName || 'Peer Student',
+  senderEmail: doc.senderEmail || '',
+  message: doc.message,
+  timestamp: doc.createdAt
+    ? new Date(doc.createdAt).toISOString()
+    : doc.timestamp || new Date().toISOString(),
+});
+
+const normalizeConversationDoc = (doc) => {
+  const obj = typeof doc.toObject === 'function' ? doc.toObject() : doc;
+  return {
+    roomId: obj.roomId,
+    type: obj.type || 'direct',
+    participants: (obj.participants || []).map((p) => ({
+      id: p.id || '',
+      name: p.name || 'Student',
+      email: p.email || '',
+    })),
+    listingId: obj.listingId || null,
+    listingTitle: obj.listingTitle || '',
+    listingPrice: obj.listingPrice !== undefined ? obj.listingPrice : null,
+    lastMessage: obj.lastMessage || '',
+    lastMessageAt: obj.lastMessageAt
+      ? new Date(obj.lastMessageAt).toISOString()
+      : new Date().toISOString(),
+    createdAt: obj.createdAt
+      ? new Date(obj.createdAt).toISOString()
+      : new Date().toISOString(),
+  };
+};
+
 // ── Store Service API ───────────────────────────────────────────────────────
 const StoreService = {
+  isValidObjectId,
+
   // Users
-  async findUserByEmail(email) {
+  async findUserByEmail(email, { includePassword = false } = {}) {
+    const cleanEmail = (email || '').trim().toLowerCase();
+    if (!cleanEmail) return null;
+
     if (getIsConnected()) {
-      return await User.findOne({ email: email.toLowerCase() });
+      const q = User.findOne({ email: cleanEmail });
+      if (includePassword) q.select('+passwordHash');
+      return await q;
     }
-    return memoryUsers.find((u) => u.email.toLowerCase() === email.toLowerCase()) || null;
+    return memoryUsers.find((u) => u.email.toLowerCase() === cleanEmail) || null;
   },
 
   async findUserByUid(uid) {
+    if (!uid) return null;
     if (getIsConnected()) {
       return await User.findOne({ firebaseUid: uid });
     }
@@ -71,55 +88,78 @@ const StoreService = {
   },
 
   async findUserById(id) {
+    if (!id) return null;
     if (getIsConnected()) {
+      if (!isValidObjectId(id)) return null;
       return await User.findById(id);
     }
     return memoryUsers.find((u) => u._id.toString() === id.toString()) || null;
   },
 
   async createUser(data) {
+    const normalized = {
+      ...data,
+      email: (data.email || '').trim().toLowerCase(),
+      collegeName: (data.collegeName || '').trim(),
+      collegeNameLower: (data.collegeName || '').trim().toLowerCase(),
+    };
+
     if (getIsConnected()) {
-      return await User.create(data);
+      return await User.create(normalized);
     }
     const newUser = {
       _id: crypto.randomBytes(12).toString('hex'),
       isVerified: true,
+      role: 'student',
       createdAt: new Date(),
-      ...data,
+      ...normalized,
     };
     memoryUsers.push(newUser);
     return newUser;
   },
 
   async updateUser(id, updates) {
+    const normalizedUpdates = { ...updates };
+    if (typeof normalizedUpdates.collegeName === 'string') {
+      normalizedUpdates.collegeName = normalizedUpdates.collegeName.trim();
+      normalizedUpdates.collegeNameLower = normalizedUpdates.collegeName.toLowerCase();
+    }
+
     if (getIsConnected()) {
-      return await User.findByIdAndUpdate(id, { $set: updates }, { new: true });
+      if (!isValidObjectId(id)) return null;
+      return await User.findByIdAndUpdate(id, { $set: normalizedUpdates }, { new: true, runValidators: true });
     }
     const idx = memoryUsers.findIndex((u) => u._id.toString() === id.toString());
     if (idx !== -1) {
-      memoryUsers[idx] = { ...memoryUsers[idx], ...updates };
+      memoryUsers[idx] = { ...memoryUsers[idx], ...normalizedUpdates };
       return memoryUsers[idx];
     }
     return null;
   },
 
-  async searchUsers({ department, skillLevel, subjectCode, collegeName }) {
+  async searchUsers({ department, skillLevel, subjectCode, collegeName, page = 1, limit = 50 }) {
     const normalizedCollege = (collegeName || '').trim().toLowerCase();
     const normalizedSubject = (subjectCode || '').trim().toLowerCase();
+    const normalizedDept = (department || '').trim();
 
     if (!normalizedCollege) {
       return [];
     }
 
+    const { skip, limit: safeLimit } = clampPagination(page, limit, 50);
+
     if (getIsConnected()) {
-      const escaped = normalizedCollege.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const q = {
         isVerified: true,
-        collegeName: { $regex: new RegExp(`^${escaped}$`, 'i') },
+        collegeNameLower: normalizedCollege,
       };
-      if (department) q.department = department;
+      if (normalizedDept) {
+        const escapedDept = normalizedDept.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        q.department = { $regex: new RegExp(`^${escapedDept}$`, 'i') };
+      }
       if (skillLevel) q.skillLevel = skillLevel;
-      const users = await User.find(q).limit(50);
+
+      const users = await User.find(q).sort({ createdAt: -1 }).skip(skip).limit(safeLimit);
       if (!normalizedSubject) return users;
       return users.filter(
         (u) =>
@@ -128,74 +168,113 @@ const StoreService = {
       );
     }
 
-    return memoryUsers.filter((u) => {
-      const userCollege = (u.collegeName || '').trim().toLowerCase();
-      if (!userCollege || userCollege !== normalizedCollege) return false;
-      if (department && (u.department || '').toLowerCase() !== department.toLowerCase()) return false;
-      if (skillLevel && u.skillLevel !== skillLevel) return false;
-      if (normalizedSubject) {
-        const hasOffer = (u.skillsOffered || []).some((s) => s.toLowerCase().includes(normalizedSubject));
-        const hasNeed = (u.skillsNeeded || []).some((s) => s.toLowerCase().includes(normalizedSubject));
-        if (!hasOffer && !hasNeed) return false;
-      }
-      return true;
-    });
+    return memoryUsers
+      .filter((u) => {
+        const userCollege = (u.collegeName || '').trim().toLowerCase();
+        if (!userCollege || userCollege !== normalizedCollege) return false;
+        if (normalizedDept && (u.department || '').toLowerCase() !== normalizedDept.toLowerCase()) return false;
+        if (skillLevel && u.skillLevel !== skillLevel) return false;
+        if (normalizedSubject) {
+          const hasOffer = (u.skillsOffered || []).some((s) => s.toLowerCase().includes(normalizedSubject));
+          const hasNeed = (u.skillsNeeded || []).some((s) => s.toLowerCase().includes(normalizedSubject));
+          if (!hasOffer && !hasNeed) return false;
+        }
+        return true;
+      })
+      .slice(skip, skip + safeLimit);
   },
 
   // Listings
-  async getListings({ category, status = 'active' }) {
+  async getListings({ category, status = 'active', collegeName, page = 1, limit = 50 } = {}) {
+    const { skip, limit: safeLimit } = clampPagination(page, limit, 100);
+    const normalizedCollege = (collegeName || '').trim().toLowerCase();
+
     if (getIsConnected()) {
       const q = {};
       if (category) q.category = category;
       if (status) q.status = status;
-      return await Listing.find(q).sort({ createdAt: -1 });
+      if (normalizedCollege) q.collegeNameLower = normalizedCollege;
+      return await Listing.find(q).sort({ createdAt: -1 }).skip(skip).limit(safeLimit);
     }
-    return memoryListings.filter((l) => {
-      if (category && l.category !== category) return false;
-      if (status && l.status !== status) return false;
-      return true;
-    });
+
+    return memoryListings
+      .filter((l) => {
+        if (category && l.category !== category) return false;
+        if (status && l.status !== status) return false;
+        if (normalizedCollege && (l.collegeName || '').trim().toLowerCase() !== normalizedCollege) {
+          return false;
+        }
+        return true;
+      })
+      .slice(skip, skip + safeLimit);
   },
 
   async getListingById(id) {
+    if (!id) return null;
     if (getIsConnected()) {
+      if (!isValidObjectId(id)) return null;
       return await Listing.findById(id);
     }
     return memoryListings.find((l) => l._id.toString() === id.toString()) || null;
   },
 
   async createListing(data) {
+    const normalized = {
+      ...data,
+      collegeName: (data.collegeName || '').trim(),
+      collegeNameLower: (data.collegeName || '').trim().toLowerCase(),
+    };
+
     if (getIsConnected()) {
-      return await Listing.create(data);
+      return await Listing.create(normalized);
     }
     const newListing = {
       _id: crypto.randomBytes(12).toString('hex'),
       status: 'active',
       createdAt: new Date(),
-      ...data,
+      ...normalized,
     };
     memoryListings.unshift(newListing);
     return newListing;
   },
 
   // Study Sessions
-  async getStudySessions() {
+  async getStudySessions({ collegeName, page = 1, limit = 50 } = {}) {
+    const { skip, limit: safeLimit } = clampPagination(page, limit, 100);
+    const normalizedCollege = (collegeName || '').trim().toLowerCase();
+
     if (getIsConnected()) {
-      return await StudySession.find({ status: 'active' }).sort({ createdAt: -1 });
+      const q = { status: 'active' };
+      if (normalizedCollege) q.collegeNameLower = normalizedCollege;
+      return await StudySession.find(q).sort({ createdAt: -1 }).skip(skip).limit(safeLimit);
     }
-    return memoryStudySessions.filter((s) => s.status === 'active');
+    return memoryStudySessions
+      .filter((s) => {
+        if (s.status !== 'active') return false;
+        if (normalizedCollege && (s.collegeName || '').trim().toLowerCase() !== normalizedCollege) {
+          return false;
+        }
+        return true;
+      })
+      .slice(skip, skip + safeLimit);
   },
 
   async createStudySession(data) {
+    const normalized = {
+      ...data,
+      collegeName: (data.collegeName || '').trim(),
+      collegeNameLower: (data.collegeName || '').trim().toLowerCase(),
+    };
+
     if (getIsConnected()) {
-      return await StudySession.create(data);
+      return await StudySession.create(normalized);
     }
     const newSession = {
       _id: crypto.randomBytes(12).toString('hex'),
-      attendeeList: [data.creatorId],
+      attendeeList: [normalized.creatorId],
       status: 'active',
       createdAt: new Date(),
-      ...data,
+      ...normalized,
     };
     memoryStudySessions.unshift(newSession);
     return newSession;
@@ -203,13 +282,15 @@ const StoreService = {
 
   // Transactions & Handshake
   async createTransaction(data) {
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
     if (getIsConnected()) {
-      return await Transaction.create(data);
+      return await Transaction.create({ ...data, expiresAt });
     }
     const newTx = {
       _id: crypto.randomBytes(12).toString('hex'),
       status: 'pending',
       failedAttempts: 0,
+      expiresAt,
       createdAt: new Date(),
       ...data,
     };
@@ -218,40 +299,93 @@ const StoreService = {
   },
 
   async findTransactionById(id) {
+    if (!id) return null;
     if (getIsConnected()) {
+      if (!isValidObjectId(id)) return null;
       return await Transaction.findById(id);
     }
     return memoryTransactions.find((t) => t._id.toString() === id.toString()) || null;
   },
 
+  async incrementFailedAttempts(id) {
+    if (getIsConnected()) {
+      if (!isValidObjectId(id)) return null;
+      return await Transaction.findByIdAndUpdate(
+        id,
+        { $inc: { failedAttempts: 1 } },
+        { new: true }
+      );
+    }
+    const tx = memoryTransactions.find((t) => t._id.toString() === id.toString());
+    if (tx) {
+      tx.failedAttempts = (tx.failedAttempts || 0) + 1;
+    }
+    return tx || null;
+  },
+
   async completeTransaction(id) {
     if (getIsConnected()) {
-      const tx = await Transaction.findById(id);
-      if (tx) {
-        tx.status = 'completed';
-        tx.completedAt = new Date();
-        await tx.save();
-        if (tx.listingId) {
-          await Listing.findByIdAndUpdate(tx.listingId, { status: 'sold' });
-        }
+      if (!isValidObjectId(id)) return null;
+      const tx = await Transaction.findOneAndUpdate(
+        { _id: id, status: 'pending' },
+        {
+          $set: { status: 'completed', completedAt: new Date() },
+          $unset: { expiresAt: '' },
+        },
+        { new: true }
+      );
+      if (tx && tx.listingId) {
+        await Listing.findOneAndUpdate(
+          { _id: tx.listingId, status: { $ne: 'sold' } },
+          { $set: { status: 'sold' } }
+        );
       }
       return tx;
     }
 
-    const tx = memoryTransactions.find((t) => t._id.toString() === id.toString());
+    const tx = memoryTransactions.find(
+      (t) => t._id.toString() === id.toString() && t.status === 'pending'
+    );
     if (tx) {
       tx.status = 'completed';
       tx.completedAt = new Date();
+      delete tx.expiresAt;
 
-      // Mark listing as sold
       const listing = memoryListings.find((l) => l._id.toString() === tx.listingId.toString());
       if (listing) listing.status = 'sold';
+      return tx;
     }
-    return tx;
+    return null;
+  },
+
+  async cancelTransaction(id) {
+    if (getIsConnected()) {
+      if (!isValidObjectId(id)) return null;
+      return await Transaction.findOneAndUpdate(
+        { _id: id, status: 'pending' },
+        {
+          $set: { status: 'cancelled', cancelledAt: new Date() },
+          $unset: { expiresAt: '' },
+        },
+        { new: true }
+      );
+    }
+    const tx = memoryTransactions.find(
+      (t) => t._id.toString() === id.toString() && t.status === 'pending'
+    );
+    if (tx) {
+      tx.status = 'cancelled';
+      tx.cancelledAt = new Date();
+      delete tx.expiresAt;
+      return tx;
+    }
+    return null;
   },
 
   async getUserTransactions(userId) {
+    if (!userId) return [];
     if (getIsConnected()) {
+      if (!isValidObjectId(userId)) return [];
       return await Transaction.find({
         $or: [{ buyerId: userId }, { sellerId: userId }],
       }).sort({ createdAt: -1 });
@@ -263,22 +397,21 @@ const StoreService = {
 
   // Ratings & Peer Reviews
   async createRating({ transactionId, reviewerId, reviewerName, revieweeId, stars, feedback }) {
+    const cleanTxId = transactionId && isValidObjectId(transactionId) ? transactionId : null;
     if (getIsConnected()) {
-      const rating = await Rating.create({
-        transactionId,
+      return await Rating.create({
+        transactionId: cleanTxId,
         reviewerId,
         reviewerName,
         revieweeId,
         stars,
         feedback,
       });
-
-      return rating;
     }
 
     const rating = {
       _id: crypto.randomBytes(12).toString('hex'),
-      transactionId,
+      transactionId: transactionId || null,
       reviewerId,
       reviewerName,
       revieweeId,
@@ -287,18 +420,28 @@ const StoreService = {
       createdAt: new Date(),
     };
     memoryRatings.unshift(rating);
-
     return rating;
   },
 
   async getRatingsForUser(userId) {
+    if (!userId) return [];
     if (getIsConnected()) {
+      if (!isValidObjectId(userId)) return [];
       return await Rating.find({ revieweeId: userId }).sort({ createdAt: -1 });
     }
     return memoryRatings.filter((r) => r.revieweeId?.toString() === userId?.toString());
   },
 
-  // ── 1-on-1 Direct Chat Messages & Conversations ─────────────────────────
+  // ── 1-on-1 Direct Chat Messages & Conversations (MongoDB + dev fallback) ─
+  async getConversationByRoomId(roomId) {
+    if (!roomId) return null;
+    if (getIsConnected()) {
+      const conv = await Conversation.findOne({ roomId });
+      return conv ? normalizeConversationDoc(conv) : null;
+    }
+    return memoryConversations.find((c) => c.roomId === roomId) || null;
+  },
+
   async upsertConversation({
     roomId,
     type = 'direct',
@@ -308,6 +451,50 @@ const StoreService = {
     listingPrice = null,
     lastMessage = null,
   }) {
+    const cleanParticipants = participants
+      .filter((p) => p && (p.id || p.email))
+      .map((p) => ({
+        id: (p.id || '').toString(),
+        name: p.name || 'Student',
+        email: (p.email || '').toLowerCase().trim(),
+      }));
+
+    if (getIsConnected()) {
+      const existing = await Conversation.findOne({ roomId });
+      if (!existing) {
+        const created = await Conversation.create({
+          roomId,
+          type,
+          participants: cleanParticipants,
+          listingId: listingId ? listingId.toString() : null,
+          listingTitle: listingTitle || '',
+          listingPrice: listingPrice !== undefined ? listingPrice : null,
+          lastMessage: lastMessage || '',
+          lastMessageAt: new Date(),
+        });
+        return normalizeConversationDoc(created);
+      }
+
+      cleanParticipants.forEach((p) => {
+        const exists = existing.participants.some(
+          (ep) => (p.id && ep.id === p.id) || (p.email && ep.email === p.email)
+        );
+        if (!exists) existing.participants.push(p);
+      });
+      if (type && !existing.type) existing.type = type;
+      if (listingId && !existing.listingId) existing.listingId = listingId.toString();
+      if (listingTitle && !existing.listingTitle) existing.listingTitle = listingTitle;
+      if (listingPrice !== null && listingPrice !== undefined && existing.listingPrice === null) {
+        existing.listingPrice = listingPrice;
+      }
+      if (lastMessage !== null && lastMessage !== undefined) {
+        existing.lastMessage = lastMessage;
+        existing.lastMessageAt = new Date();
+      }
+      await existing.save();
+      return normalizeConversationDoc(existing);
+    }
+
     let conv = memoryConversations.find((c) => c.roomId === roomId);
     const now = new Date().toISOString();
 
@@ -315,7 +502,7 @@ const StoreService = {
       conv = {
         roomId,
         type,
-        participants: participants.filter((p) => p && (p.id || p.email)),
+        participants: cleanParticipants,
         listingId,
         listingTitle,
         listingPrice,
@@ -325,9 +512,7 @@ const StoreService = {
       };
       memoryConversations.unshift(conv);
     } else {
-      // Merge any newly known participant info
-      participants.forEach((p) => {
-        if (!p || (!p.id && !p.email)) return;
+      cleanParticipants.forEach((p) => {
         const exists = conv.participants.some(
           (ep) => (p.id && ep.id === p.id) || (p.email && ep.email === p.email)
         );
@@ -349,7 +534,17 @@ const StoreService = {
 
   async getUserConversations(userId, userEmail = '') {
     const uid = userId ? userId.toString() : '';
-    const email = userEmail ? userEmail.toLowerCase() : '';
+    const email = userEmail ? userEmail.toLowerCase().trim() : '';
+
+    if (getIsConnected()) {
+      const or = [];
+      if (uid) or.push({ 'participants.id': uid });
+      if (email) or.push({ 'participants.email': email });
+      if (or.length === 0) return [];
+      const convs = await Conversation.find({ $or: or }).sort({ lastMessageAt: -1 }).limit(100);
+      return convs.map(normalizeConversationDoc);
+    }
+
     return memoryConversations
       .filter((c) =>
         c.participants.some(
@@ -359,10 +554,18 @@ const StoreService = {
       .sort((a, b) => new Date(b.lastMessageAt) - new Date(a.lastMessageAt));
   },
 
-  async getDirectMessages(roomId) {
+  async getDirectMessages(roomId, { limit = 100 } = {}) {
+    const safeLimit = Math.min(200, Math.max(1, parseInt(limit, 10) || 100));
+
+    if (getIsConnected()) {
+      const docs = await ChatMessage.find({ roomId }).sort({ createdAt: -1 }).limit(safeLimit);
+      return docs.reverse().map(normalizeMessageDoc);
+    }
+
     return memoryChatMessages
       .filter((m) => m.roomId === roomId)
-      .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+      .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp))
+      .slice(-safeLimit);
   },
 
   async addDirectMessage({
@@ -377,17 +580,35 @@ const StoreService = {
     senderEmail,
     message,
   }) {
-    const entry = {
-      id: `dm_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
-      roomId,
-      listingId: listingId || null,
-      senderId: senderId ? senderId.toString() : '',
-      senderName: senderName || 'Peer Student',
-      senderEmail: senderEmail || '',
-      message: message.toString().trim(),
-      timestamp: new Date().toISOString(),
-    };
-    memoryChatMessages.push(entry);
+    const cleanMessage = message.toString().trim().slice(0, 2000);
+    const cleanSenderId = senderId ? senderId.toString() : '';
+    const cleanSenderName = senderName || 'Peer Student';
+    const cleanSenderEmail = (senderEmail || '').toLowerCase().trim();
+
+    let entry;
+    if (getIsConnected()) {
+      const doc = await ChatMessage.create({
+        roomId,
+        listingId: listingId ? listingId.toString() : null,
+        senderId: cleanSenderId,
+        senderName: cleanSenderName,
+        senderEmail: cleanSenderEmail,
+        message: cleanMessage,
+      });
+      entry = normalizeMessageDoc(doc);
+    } else {
+      entry = {
+        id: `dm_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+        roomId,
+        listingId: listingId || null,
+        senderId: cleanSenderId,
+        senderName: cleanSenderName,
+        senderEmail: cleanSenderEmail,
+        message: cleanMessage,
+        timestamp: new Date().toISOString(),
+      };
+      memoryChatMessages.push(entry);
+    }
 
     await this.upsertConversation({
       roomId,

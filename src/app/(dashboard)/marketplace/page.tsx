@@ -89,7 +89,6 @@ export default function MarketplacePage() {
       setInitiatingId(listing._id);
       const res = await exchangeAPI.initiate({
         listingId: listing._id,
-        buyerId: user?.id,
       });
 
       if (res.data?.data) {
