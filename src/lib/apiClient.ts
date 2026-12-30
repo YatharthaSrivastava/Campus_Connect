@@ -34,11 +34,16 @@ apiClient.interceptors.response.use(
   }
 );
 
-// ── Auth Endpoints (strictly adhering to API Reference) ─────────────────────
+// ── Auth Endpoints ──────────────────────────────────────────────────────────
 export const authAPI = {
-  // POST /auth/verify - Validates Firebase token & enforces .edu domain constraints
-  verify: (data: { idToken: string; domain: string; email?: string }) =>
-    apiClient.post('/auth/verify', data),
+  // POST /auth/verify - Exchanges a verified Firebase ID token (Google or Email) for app JWT
+  verify: (data: {
+    idToken: string;
+    domain?: string;
+    email?: string;
+    fullName?: string;
+    collegeName?: string;
+  }) => apiClient.post('/auth/verify', data),
 
   // GET /auth/session - Fetches current authenticated user profile context
   getSession: () => apiClient.get('/auth/session'),

@@ -71,7 +71,7 @@ const signAuthToken = (user) =>
  */
 const verifyTokenAndDomain = async (req, res) => {
   try {
-    const { idToken, domain, email } = req.body || {};
+    const { idToken, domain, email, fullName, collegeName } = req.body || {};
     const isProd = process.env.NODE_ENV === 'production';
 
     if (isProd && process.env.MOCK_AUTH === 'true') {
@@ -80,10 +80,18 @@ const verifyTokenAndDomain = async (req, res) => {
 
     let verifiedEmail = '';
     let uid = '';
+    let displayName = '';
+    let avatarUrl = '';
+    let isEmailVerified = false;
+    let signInProvider = '';
 
     if (process.env.MOCK_AUTH !== 'true') {
       if (!isFirebaseInitialized()) {
-        return sendError(res, 'Firebase auth is not configured on this server. Please use email and password login.', 501);
+        return sendError(
+          res,
+          'Firebase auth is not configured on this server. Please use email and password login.',
+          501
+        );
       }
       if (!idToken || idToken === 'mock_token') {
         return sendError(res, 'Valid Firebase bearer token is required.', 401);
@@ -92,8 +100,25 @@ const verifyTokenAndDomain = async (req, res) => {
         const decoded = await admin.auth().verifyIdToken(idToken);
         uid = decoded.uid;
         verifiedEmail = (decoded.email || '').toLowerCase().trim();
+        displayName = (decoded.name || '').trim();
+        avatarUrl = (decoded.picture || '').trim();
+        signInProvider = decoded.firebase?.sign_in_provider || '';
+        isEmailVerified = Boolean(decoded.email_verified) || signInProvider === 'google.com';
       } catch {
         return sendError(res, 'Missing or expired Firebase bearer token.', 401);
+      }
+
+      if (!verifiedEmail) {
+        return sendError(res, 'Firebase account is missing a valid email address.', 400);
+      }
+
+      if (!isEmailVerified) {
+        return res.status(403).json({
+          success: false,
+          code: 'EMAIL_NOT_VERIFIED',
+          message:
+            'Please verify your email address before signing in. Check your inbox (and spam folder).',
+        });
       }
     } else {
       const rawEmail = email || (domain && domain.includes('@') ? domain : '');
@@ -103,24 +128,42 @@ const verifyTokenAndDomain = async (req, res) => {
       }
       verifiedEmail = rawEmail.trim().toLowerCase();
       uid = `uid_${crypto.randomBytes(8).toString('hex')}`;
+      isEmailVerified = true;
     }
 
     let user = await StoreService.findUserByEmail(verifiedEmail);
     if (!user) {
+      const resolvedName =
+        (fullName && fullName.trim()) ||
+        displayName ||
+        verifiedEmail.split('@')[0].replace(/[._]/g, ' ');
       user = await StoreService.createUser({
         firebaseUid: uid,
         email: verifiedEmail,
-        fullName: verifiedEmail.split('@')[0].replace(/[._]/g, ' '),
+        fullName: resolvedName,
         department: '',
-        collegeName: '',
+        collegeName: (collegeName && collegeName.trim()) || '',
         collegeId: '',
         academicYear: null,
         section: '',
+        avatarUrl,
         skillsOffered: [],
         skillsNeeded: [],
         isProfileComplete: false,
-        isVerified: true,
+        isVerified: isEmailVerified,
       });
+    } else {
+      const updates = {};
+      if (isEmailVerified && !user.isVerified) updates.isVerified = true;
+      if (avatarUrl && !user.avatarUrl) updates.avatarUrl = avatarUrl;
+      if (uid && user.firebaseUid?.startsWith('local_')) updates.firebaseUid = uid;
+      if (collegeName && collegeName.trim() && !user.collegeName) {
+        updates.collegeName = collegeName.trim();
+      }
+      if (Object.keys(updates).length > 0) {
+        const updated = await StoreService.updateUser(user._id, updates);
+        if (updated) user = updated;
+      }
     }
 
     const token = signAuthToken(user);
