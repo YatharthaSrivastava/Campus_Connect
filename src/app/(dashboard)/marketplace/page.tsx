@@ -64,7 +64,9 @@ export default function MarketplacePage() {
   const fetchListings = async () => {
     try {
       setLoading(true);
-      const params: { category?: string } = {};
+      const params: { category?: string; status?: string } = {
+        status: statusFilter,
+      };
       if (selectedCategory !== 'all') params.category = selectedCategory;
       const res = await marketplaceAPI.getListings(params);
       setListings(res.data.data || []);
@@ -77,7 +79,7 @@ export default function MarketplacePage() {
 
   useEffect(() => {
     fetchListings();
-  }, [selectedCategory]);
+  }, [selectedCategory, statusFilter]);
 
   const handleOpenBuyChat = (listing: ListingItem) => {
     setDetailItem(null);

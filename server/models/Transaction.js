@@ -20,9 +20,35 @@ const transactionSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    listingTitle: {
+      type: String,
+      default: '',
+    },
+    buyerName: {
+      type: String,
+      default: 'Buyer',
+    },
+    sellerName: {
+      type: String,
+      default: 'Seller',
+    },
+    collegeName: {
+      type: String,
+      default: '',
+    },
     otpHash: {
       type: String,
       required: true,
+    },
+    // AES-256-GCM encrypted OTP & QR JWT stored ONLY while pending so the seller can view/display it.
+    // Both are $unset on completion/cancellation.
+    pendingOtpEnc: {
+      type: String,
+      default: undefined,
+    },
+    qrPayload: {
+      type: String,
+      default: undefined,
     },
     status: {
       type: String,

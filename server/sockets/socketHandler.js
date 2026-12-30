@@ -65,7 +65,24 @@ const initSocketHandlers = (io) => {
 
   io.on('connection', (socket) => {
     const user = socket.user;
+    // Personal notification room so sellers receive live incoming handshake requests on any page
+    socket.join(`user_${user._id}`);
     console.log(`🔌 Client connected to WebSocket: ${socket.id} (${user._id})`);
+
+    socket.on('join_transaction_room', async (data) => {
+      const txId = data?.transactionId;
+      if (!txId) return;
+      try {
+        const tx = await StoreService.findTransactionById(txId);
+        if (!tx) return;
+        const uid = user._id.toString();
+        if (tx.buyerId?.toString() === uid || tx.sellerId?.toString() === uid) {
+          socket.join(`tx_${txId}`);
+        }
+      } catch (err) {
+        console.error('join_transaction_room error:', err);
+      }
+    });
 
     socket.on('join_study_room', (data) => {
       const roomId = data?.roomId || 'default_study_room';
@@ -234,6 +251,8 @@ const initSocketHandlers = (io) => {
 
         socket.emit('handshake_result', resultPayload);
         io.to(`tx_${transactionId}`).emit('transaction_completed', resultPayload);
+        io.to(`user_${tx.buyerId}`).emit('transaction_completed', resultPayload);
+        io.to(`user_${tx.sellerId}`).emit('transaction_completed', resultPayload);
       } catch (err) {
         console.error('WebSocket handshake error:', err);
         socket.emit('handshake_result', {

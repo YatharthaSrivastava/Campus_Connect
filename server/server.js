@@ -65,6 +65,7 @@ const io = new Server(server, {
   },
 });
 initSocketHandlers(io);
+app.set('io', io);
 
 // ── Security Middleware ─────────────────────────────────────────────────────
 app.use(helmet({ contentSecurityPolicy: false }));

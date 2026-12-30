@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const {
+  getActiveExchanges,
   initiateExchange,
   verifyExchange,
   cancelExchange,
@@ -8,7 +9,10 @@ const {
 const { authenticate } = require('../middlewares/authMiddleware');
 const { otpLimiter } = require('../middlewares/rateLimiter');
 
-// POST /exchange/initiate - Starts transaction handshake and generates secure OTP
+// GET /exchange/active - Fetches active pending handshakes for buyer or seller
+router.get('/active', authenticate, getActiveExchanges);
+
+// POST /exchange/initiate - Starts transaction handshake and notifies seller
 router.post('/initiate', authenticate, initiateExchange);
 
 // POST /exchange/verify - Physical meetup validation via OTP or QR

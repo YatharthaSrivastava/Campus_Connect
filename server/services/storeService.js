@@ -192,7 +192,7 @@ const StoreService = {
     if (getIsConnected()) {
       const q = {};
       if (category) q.category = category;
-      if (status) q.status = status;
+      if (status && status !== 'all') q.status = status;
       if (normalizedCollege) q.collegeNameLower = normalizedCollege;
       return await Listing.find(q).sort({ createdAt: -1 }).skip(skip).limit(safeLimit);
     }
@@ -200,7 +200,7 @@ const StoreService = {
     return memoryListings
       .filter((l) => {
         if (category && l.category !== category) return false;
-        if (status && l.status !== status) return false;
+        if (status && status !== 'all' && l.status !== status) return false;
         if (normalizedCollege && (l.collegeName || '').trim().toLowerCase() !== normalizedCollege) {
           return false;
         }
@@ -330,7 +330,7 @@ const StoreService = {
         { _id: id, status: 'pending' },
         {
           $set: { status: 'completed', completedAt: new Date() },
-          $unset: { expiresAt: '' },
+          $unset: { expiresAt: '', pendingOtpEnc: '', qrPayload: '' },
         },
         { new: true }
       );
@@ -350,6 +350,8 @@ const StoreService = {
       tx.status = 'completed';
       tx.completedAt = new Date();
       delete tx.expiresAt;
+      delete tx.pendingOtpEnc;
+      delete tx.qrPayload;
 
       const listing = memoryListings.find((l) => l._id.toString() === tx.listingId.toString());
       if (listing) listing.status = 'sold';
@@ -365,7 +367,7 @@ const StoreService = {
         { _id: id, status: 'pending' },
         {
           $set: { status: 'cancelled', cancelledAt: new Date() },
-          $unset: { expiresAt: '' },
+          $unset: { expiresAt: '', pendingOtpEnc: '', qrPayload: '' },
         },
         { new: true }
       );
@@ -377,9 +379,50 @@ const StoreService = {
       tx.status = 'cancelled';
       tx.cancelledAt = new Date();
       delete tx.expiresAt;
+      delete tx.pendingOtpEnc;
+      delete tx.qrPayload;
       return tx;
     }
     return null;
+  },
+
+  async getActiveTransactionsForUser(userId) {
+    if (!userId) return [];
+    const now = new Date();
+    if (getIsConnected()) {
+      if (!isValidObjectId(userId)) return [];
+      return await Transaction.find({
+        status: 'pending',
+        expiresAt: { $gt: now },
+        $or: [{ buyerId: userId }, { sellerId: userId }],
+      }).sort({ createdAt: -1 });
+    }
+    const uid = userId.toString();
+    return memoryTransactions
+      .filter(
+        (t) =>
+          t.status === 'pending' &&
+          (!t.expiresAt || new Date(t.expiresAt) > now) &&
+          (t.buyerId?.toString() === uid || t.sellerId?.toString() === uid)
+      )
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  },
+
+  async attachPendingHandshakeSecrets(id, { pendingOtpEnc, qrPayload }) {
+    if (getIsConnected()) {
+      if (!isValidObjectId(id)) return null;
+      return await Transaction.findByIdAndUpdate(
+        id,
+        { $set: { pendingOtpEnc, qrPayload } },
+        { new: true }
+      );
+    }
+    const tx = memoryTransactions.find((t) => t._id.toString() === id.toString());
+    if (tx) {
+      tx.pendingOtpEnc = pendingOtpEnc;
+      tx.qrPayload = qrPayload;
+    }
+    return tx || null;
   },
 
   async getUserTransactions(userId) {

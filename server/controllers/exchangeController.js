@@ -8,9 +8,54 @@ const isParticipant = (tx, userId) => {
   return tx.buyerId?.toString() === uid || tx.sellerId?.toString() === uid;
 };
 
+const formatTransactionForUser = (tx, viewerUserId) => {
+  const uid = viewerUserId.toString();
+  const isSeller = tx.sellerId?.toString() === uid;
+  const expiresAtMs = tx.expiresAt ? new Date(tx.expiresAt).getTime() : Date.now() + 900 * 1000;
+  const expiresInSeconds = Math.max(0, Math.floor((expiresAtMs - Date.now()) / 1000));
+
+  return {
+    transactionId: tx._id.toString(),
+    listingId: tx.listingId?.toString() || '',
+    listingTitle: tx.listingTitle || 'Campus Marketplace Item',
+    price: tx.amount ?? 0,
+    sellerId: tx.sellerId?.toString() || '',
+    sellerName: tx.sellerName || 'Seller',
+    buyerId: tx.buyerId?.toString() || '',
+    buyerName: tx.buyerName || 'Buyer',
+    collegeName: tx.collegeName || '',
+    status: tx.status,
+    role: isSeller ? 'seller' : 'buyer',
+    expiresInSeconds,
+    // Reveal the OTP & QR payload strictly to the seller (who displays it at meetup)
+    ...(isSeller && tx.status === 'pending'
+      ? {
+          otp: CryptoService.decryptOTP(tx.pendingOtpEnc),
+          qrPayload: tx.qrPayload || '',
+        }
+      : {}),
+  };
+};
+
+/**
+ * GET /api/v1/exchange/active
+ * Returns active pending handshakes for the authenticated user (buyer or seller).
+ */
+const getActiveExchanges = async (req, res) => {
+  try {
+    const active = await StoreService.getActiveTransactionsForUser(req.user._id);
+    const formatted = active.map((tx) => formatTransactionForUser(tx, req.user._id));
+    return sendSuccess(res, formatted, 'Active handshakes retrieved.');
+  } catch (err) {
+    console.error('getActiveExchanges error:', err);
+    return sendError(res, 'Failed to fetch active handshakes', 500);
+  }
+};
+
 /**
  * POST /api/v1/exchange/initiate
- * Starts transaction handshake and generates secure OTP + Ephemeral QR Payload.
+ * Starts transaction handshake, notifies the seller in real time over WebSocket,
+ * and returns the handshake session.
  */
 const initiateExchange = async (req, res) => {
   try {
@@ -29,7 +74,6 @@ const initiateExchange = async (req, res) => {
       return sendError(res, 'This item is no longer available for purchase.', 409);
     }
 
-    // Derive buyer strictly from authenticated session
     const resolvedBuyerId = req.user._id;
     const sellerId = listing.sellerId;
 
@@ -39,13 +83,19 @@ const initiateExchange = async (req, res) => {
 
     const otp = CryptoService.generateOTP();
     const otpHash = CryptoService.hashOTP(otp);
+    const pendingOtpEnc = CryptoService.encryptOTP(otp);
 
     const transaction = await StoreService.createTransaction({
       listingId: listing._id,
+      listingTitle: listing.title,
       buyerId: resolvedBuyerId,
+      buyerName: req.user.fullName || 'Buyer',
       sellerId,
+      sellerName: listing.sellerName || 'Seller',
+      collegeName: listing.collegeName || req.user.collegeName || '',
       amount: listing.price ?? 0,
       otpHash,
+      pendingOtpEnc,
       status: 'pending',
     });
 
@@ -56,21 +106,25 @@ const initiateExchange = async (req, res) => {
       otp,
     });
 
+    await StoreService.attachPendingHandshakeSecrets(transaction._id, {
+      pendingOtpEnc,
+      qrPayload,
+    });
+    transaction.qrPayload = qrPayload;
+
+    const sellerPayload = formatTransactionForUser(transaction, sellerId);
+    const buyerPayload = formatTransactionForUser(transaction, resolvedBuyerId);
+
+    // Notify seller immediately in real time on whatever page they're on
+    const io = req.app.get('io');
+    if (io) {
+      io.to(`user_${sellerId.toString()}`).emit('handshake_initiated', sellerPayload);
+    }
+
     return sendSuccess(
       res,
-      {
-        transactionId: transaction._id,
-        listingId: listing._id,
-        listingTitle: listing.title,
-        price: listing.price ?? 0,
-        sellerId,
-        sellerName: listing.sellerName,
-        buyerId: resolvedBuyerId,
-        otp,
-        qrPayload,
-        expiresInSeconds: 900,
-      },
-      'Purchase initiated. OTP & QR handshake generated.',
+      buyerPayload,
+      'Purchase initiated. The seller has been notified to show their verification code.',
       201
     );
   } catch (err) {
@@ -147,6 +201,20 @@ const verifyExchange = async (req, res) => {
       return sendError(res, 'Transaction was already completed or cancelled.', 409);
     }
 
+    const resultPayload = {
+      status: 'verified',
+      transactionId: completedTx._id.toString(),
+      completedAt: completedTx.completedAt,
+      message: 'Handshake verified! Purchase transfer complete.',
+    };
+
+    const io = req.app.get('io');
+    if (io) {
+      io.to(`tx_${transactionId}`).emit('transaction_completed', resultPayload);
+      io.to(`user_${tx.buyerId.toString()}`).emit('transaction_completed', resultPayload);
+      io.to(`user_${tx.sellerId.toString()}`).emit('transaction_completed', resultPayload);
+    }
+
     return sendSuccess(
       res,
       {
@@ -187,6 +255,14 @@ const cancelExchange = async (req, res) => {
       return sendError(res, 'Transaction is not pending and cannot be cancelled.', 409);
     }
 
+    const io = req.app.get('io');
+    if (io) {
+      const payload = { transactionId: cancelled._id.toString(), status: 'cancelled' };
+      io.to(`tx_${transactionId}`).emit('transaction_cancelled', payload);
+      io.to(`user_${tx.buyerId.toString()}`).emit('transaction_cancelled', payload);
+      io.to(`user_${tx.sellerId.toString()}`).emit('transaction_cancelled', payload);
+    }
+
     return sendSuccess(
       res,
       {
@@ -203,6 +279,7 @@ const cancelExchange = async (req, res) => {
 };
 
 module.exports = {
+  getActiveExchanges,
   initiateExchange,
   verifyExchange,
   cancelExchange,

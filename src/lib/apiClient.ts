@@ -96,6 +96,9 @@ export const studyGroupAPI = {
 
 // ── Cryptographic Handshake Endpoints ──────────────────────────────────────
 export const exchangeAPI = {
+  // GET /exchange/active
+  getActive: () => apiClient.get('/exchange/active'),
+
   // POST /exchange/initiate
   initiate: (data: { listingId: string }) =>
     apiClient.post('/exchange/initiate', data),

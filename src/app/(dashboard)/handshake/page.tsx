@@ -23,13 +23,16 @@ import {
 
 interface ActiveTransaction {
   transactionId: string;
+  listingId?: string;
   listingTitle: string;
   price: number;
-  otp: string;
-  qrPayload: string;
+  otp?: string;
+  qrPayload?: string;
   sellerId?: string;
   sellerName?: string;
   buyerId?: string;
+  buyerName?: string;
+  role?: 'buyer' | 'seller';
   collegeName?: string;
   locationName?: string;
   condition?: string;
@@ -77,52 +80,118 @@ export default function HandshakePage() {
   ];
 
   useEffect(() => {
-    const saved = localStorage.getItem('active_handshake');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        // Ignore stale handshakes saved from before the price update or belonging to another user
-        const isStaleSchema = parsed?.price === undefined && parsed?.priceOrKarma !== undefined;
-        const isWrongUser =
-          parsed?.buyerId &&
-          user?.id &&
-          parsed.buyerId !== user.id &&
-          parsed.sellerId !== user.id;
-
-        if (isStaleSchema || isWrongUser) {
-          localStorage.removeItem('active_handshake');
-        } else if (parsed?.transactionId) {
-          setActiveTx({
-            ...parsed,
-            price: Number(parsed.price) || 0,
-            sellerName: parsed.sellerName || 'Seller',
-            collegeName: parsed.collegeName || user?.collegeName || '',
-            locationName: parsed.locationName || 'On Campus',
-            condition: parsed.condition || 'Good',
-            hashSignature: parsed.hashSignature || '',
-          });
-        }
-      } catch (e) {
-        console.error(e);
-        localStorage.removeItem('active_handshake');
+    let mounted = true;
+    const applyTransaction = (tx: ActiveTransaction) => {
+      const resolvedRole: 'buyer' | 'seller' =
+        tx.role || (tx.sellerId && user?.id && tx.sellerId === user.id ? 'seller' : 'buyer');
+      const normalized: ActiveTransaction = {
+        ...tx,
+        price: Number(tx.price) || 0,
+        sellerName: tx.sellerName || 'Seller',
+        buyerName: tx.buyerName || 'Buyer',
+        collegeName: tx.collegeName || user?.collegeName || '',
+        locationName: tx.locationName || 'On Campus',
+        condition: tx.condition || 'Good',
+        role: resolvedRole,
+        hashSignature: tx.hashSignature || '',
+      };
+      setActiveTx(normalized);
+      setRole(resolvedRole);
+      if (typeof tx.expiresInSeconds === 'number') {
+        setTimeLeft(Math.max(0, tx.expiresInSeconds));
       }
-    }
-    setLoaded(true);
+      localStorage.setItem('active_handshake', JSON.stringify(normalized));
+    };
 
-    // Connect to WebSocket channel for instant real-time handshake updates
+    const loadActive = async () => {
+      try {
+        const res = await exchangeAPI.getActive();
+        if (!mounted) return;
+        const list = (res.data?.data || []) as ActiveTransaction[];
+        if (list.length > 0) {
+          applyTransaction(list[0]);
+          setLoaded(true);
+          return;
+        }
+        // No active pending handshake on server — clear any stale localStorage copy
+        localStorage.removeItem('active_handshake');
+        setActiveTx(null);
+      } catch {
+        // Offline / temporary fallback to localStorage
+        const saved = localStorage.getItem('active_handshake');
+        if (saved && mounted) {
+          try {
+            const parsed = JSON.parse(saved);
+            const isWrongUser =
+              parsed?.buyerId &&
+              user?.id &&
+              parsed.buyerId !== user.id &&
+              parsed.sellerId !== user.id;
+            if (!isWrongUser && parsed?.transactionId) {
+              applyTransaction(parsed);
+            } else {
+              localStorage.removeItem('active_handshake');
+            }
+          } catch {
+            localStorage.removeItem('active_handshake');
+          }
+        }
+      } finally {
+        if (mounted) setLoaded(true);
+      }
+    };
+
+    loadActive();
+
     const socket = getSocket();
-    socket.on('handshake_result', (data) => {
-      if (data.status === 'verified') {
+    const onInitiated = (tx: ActiveTransaction) => {
+      if (!mounted || !tx?.transactionId) return;
+      setIsSuccess(false);
+      setStatusMessage(null);
+      setOtpDigits(['', '', '', '', '', '']);
+      applyTransaction(tx);
+    };
+    const onCompleted = (data: { status?: string; transactionId?: string; message?: string }) => {
+      if (!mounted) return;
+      if (data?.status === 'verified' || data?.transactionId) {
         setIsSuccess(true);
-        setStatusMessage(data.message || 'Handshake confirmed via secure WebSocket channel!');
+        setStatusMessage(data.message || 'Handshake verified! Purchase complete.');
+        localStorage.removeItem('active_handshake');
         refreshUser();
       }
-    });
+    };
+    const onCancelled = (data: { transactionId?: string }) => {
+      if (!mounted) return;
+      setActiveTx((prev) => {
+        if (prev && prev.transactionId === data?.transactionId) {
+          localStorage.removeItem('active_handshake');
+          setStatusMessage('This handshake was cancelled.');
+          return null;
+        }
+        return prev;
+      });
+    };
+
+    socket.on('handshake_initiated', onInitiated);
+    socket.on('handshake_result', onCompleted);
+    socket.on('transaction_completed', onCompleted);
+    socket.on('transaction_cancelled', onCancelled);
 
     return () => {
-      socket.off('handshake_result');
+      mounted = false;
+      socket.off('handshake_initiated', onInitiated);
+      socket.off('handshake_result', onCompleted);
+      socket.off('transaction_completed', onCompleted);
+      socket.off('transaction_cancelled', onCancelled);
     };
-  }, [user, refreshUser]);
+  }, [user?.id, user?.collegeName, refreshUser]);
+
+  // Join dedicated transaction room for instant sync
+  useEffect(() => {
+    if (!activeTx?.transactionId) return;
+    const socket = getSocket();
+    socket.emit('join_transaction_room', { transactionId: activeTx.transactionId });
+  }, [activeTx?.transactionId]);
 
   // 15-minute TTL countdown timer
   useEffect(() => {
@@ -218,10 +287,13 @@ export default function HandshakePage() {
     setTimeout(() => {
       setScannerSimulating(false);
       setIsScannerOpen(false);
-      const targetOtp = activeTx?.otp || '482910';
-      setOtpDigits(targetOtp.split(''));
-      executeVerification(targetOtp);
-    }, 1400);
+      if (activeTx?.otp) {
+        setOtpDigits(activeTx.otp.split(''));
+        executeVerification(activeTx.otp);
+      } else {
+        setStatusMessage('Ask the seller to open their Handshake page and read out the 6-digit code shown there.');
+      }
+    }, 900);
   };
 
   const copySellerOtp = () => {
@@ -244,7 +316,14 @@ export default function HandshakePage() {
     const revieweeId =
       activeTx.sellerId && activeTx.sellerId !== user?.id
         ? activeTx.sellerId
-        : '64f1a2b3c4d5e6f7a8b9c002';
+        : activeTx.buyerId && activeTx.buyerId !== user?.id
+        ? activeTx.buyerId
+        : '';
+
+    if (!revieweeId) {
+      alert('Could not determine the peer to review for this exchange.');
+      return;
+    }
 
     const fullFeedback = [
       selectedTags.join(', '),
@@ -703,61 +782,72 @@ export default function HandshakePage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-              {/* QR Code Container */}
-              <div className="flex flex-col items-center justify-center p-6 bg-gray-50 rounded-2xl border-2 border-dashed border-[#0A9396]/40">
-                <span className="text-xs font-bold text-gray-600 mb-3 uppercase tracking-wider flex items-center gap-1.5">
-                  <QrCode className="w-4 h-4 text-[#005F73]" />
-                  <span>Ephemeral Session QR</span>
-                </span>
-                <div className="p-4 bg-white rounded-2xl shadow-sm border border-gray-200">
-                  <QRCodeSVG
-                    value={activeTx?.qrPayload || 'CAMPUSCONNECT_SECURE_EXCHANGE'}
-                    size={180}
-                    level="H"
-                    fgColor="#005F73"
-                  />
+            {activeTx?.otp ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                {/* QR Code Container */}
+                <div className="flex flex-col items-center justify-center p-6 bg-gray-50 rounded-2xl border-2 border-dashed border-[#0A9396]/40">
+                  <span className="text-xs font-bold text-gray-600 mb-3 uppercase tracking-wider flex items-center gap-1.5">
+                    <QrCode className="w-4 h-4 text-[#005F73]" />
+                    <span>Ephemeral Session QR</span>
+                  </span>
+                  <div className="p-4 bg-white rounded-2xl shadow-sm border border-gray-200">
+                    <QRCodeSVG
+                      value={activeTx.qrPayload || activeTx.transactionId}
+                      size={180}
+                      level="H"
+                      fgColor="#005F73"
+                    />
+                  </div>
+                  <span className="text-[11px] text-gray-400 mt-2 font-mono">
+                    SHA-256 Signed • 15m TTL
+                  </span>
                 </div>
-                <span className="text-[11px] text-gray-400 mt-2 font-mono">
-                  SHA-256 Signed • 15m TTL
-                </span>
+
+                {/* Large Dynamic 6-Digit OTP */}
+                <div className="flex flex-col items-center justify-center p-4 sm:p-6 bg-[#faf8f5] rounded-2xl border border-[#0A9396]/30 text-center space-y-3">
+                  <span className="text-xs font-bold text-gray-600 uppercase tracking-wider">
+                    Or Read Aloud 6-Digit Code
+                  </span>
+                  <div className="font-mono text-3xl sm:text-5xl font-black tracking-[0.18em] sm:tracking-widest text-[#005F73] bg-white px-4 sm:px-6 py-2.5 sm:py-3 rounded-2xl border border-[#0A9396]/30 shadow-sm max-w-full">
+                    {activeTx.otp}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={copySellerOtp}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#005F73] hover:text-[#0A9396] transition cursor-pointer"
+                  >
+                    {copiedOtp ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <span className="text-emerald-700">Copied to clipboard!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy Code</span>
+                      </>
+                    )}
+                  </button>
+
+                  <div className="p-3 bg-white/80 rounded-xl text-left text-[11px] text-gray-600 space-y-1">
+                    <p className="font-bold text-[#005F73]">Seller Protection Notice:</p>
+                    <p>
+                      Do not hand over the gear until you see the green confirmation checkmark on this screen.
+                    </p>
+                  </div>
+                </div>
               </div>
-
-              {/* Large Dynamic 6-Digit OTP */}
-              <div className="flex flex-col items-center justify-center p-4 sm:p-6 bg-[#faf8f5] rounded-2xl border border-[#0A9396]/30 text-center space-y-3">
-                <span className="text-xs font-bold text-gray-600 uppercase tracking-wider">
-                  Or Read Aloud 6-Digit Code
-                </span>
-                <div className="font-mono text-3xl sm:text-5xl font-black tracking-[0.18em] sm:tracking-widest text-[#005F73] bg-white px-4 sm:px-6 py-2.5 sm:py-3 rounded-2xl border border-[#0A9396]/30 shadow-sm max-w-full">
-                  {activeTx?.otp || '482910'}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={copySellerOtp}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#005F73] hover:text-[#0A9396] transition cursor-pointer"
-                >
-                  {copiedOtp ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
-                      <span className="text-emerald-700">Copied to clipboard!</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>Copy Code</span>
-                    </>
-                  )}
-                </button>
-
-                <div className="p-3 bg-white/80 rounded-xl text-left text-[11px] text-gray-600 space-y-1">
-                  <p className="font-bold text-[#005F73]">Seller Protection Notice:</p>
-                  <p>
-                    Do not hand over the gear until you see the green confirmation checkmark on this screen.
-                  </p>
-                </div>
+            ) : (
+              <div className="p-6 bg-[#faf8f5] rounded-2xl border border-[#0A9396]/30 text-center space-y-2">
+                <p className="text-sm font-bold text-[#005F73]">
+                  Seller-Only Verification Code
+                </p>
+                <p className="text-xs text-gray-600 max-w-md mx-auto">
+                  For security, the 6-digit OTP and QR code are only visible on <strong>{activeTx?.sellerName || 'the seller'}&apos;s</strong> Handshake screen. Switch back to <strong>Buyer (Verify)</strong> to enter the code they share at meetup.
+                </p>
               </div>
-            </div>
+            )}
           </div>
         )}
       </div>
