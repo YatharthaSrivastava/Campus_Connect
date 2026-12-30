@@ -73,7 +73,7 @@ export const marketplaceAPI = {
     conditionNotes?: string;
     collegeName?: string;
     images?: string[];
-  }) => apiClient.post('/marketplace', data),
+  }) => apiClient.post('/marketplace', data, { timeout: 30000 }),
 
   getListingDetails: (id: string) => apiClient.get(`/marketplace/${id}`),
 };

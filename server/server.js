@@ -78,7 +78,7 @@ app.use(
 );
 
 // ── Body Parsing ────────────────────────────────────────────────────────────
-const jsonLimit = process.env.JSON_BODY_LIMIT || (isCloudinaryConfigured() ? '2mb' : '10mb');
+const jsonLimit = process.env.JSON_BODY_LIMIT || '10mb';
 app.use(express.json({ limit: jsonLimit }));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
