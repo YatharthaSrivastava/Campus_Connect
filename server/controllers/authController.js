@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const StoreService = require('../services/storeService');
 const { validateInstitutionalEmail } = require('../utils/domainValidator');
 const { sendSuccess, sendError } = require('../utils/apiResponse');
-const { admin } = require('../config/firebase');
+const { admin, isFirebaseInitialized } = require('../config/firebase');
 const { getJwtSecret } = require('../config/jwt');
 
 const BCRYPT_ROUNDS = 10;
@@ -82,6 +82,9 @@ const verifyTokenAndDomain = async (req, res) => {
     let uid = '';
 
     if (process.env.MOCK_AUTH !== 'true') {
+      if (!isFirebaseInitialized()) {
+        return sendError(res, 'Firebase auth is not configured on this server. Please use email and password login.', 501);
+      }
       if (!idToken || idToken === 'mock_token') {
         return sendError(res, 'Valid Firebase bearer token is required.', 401);
       }

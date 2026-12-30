@@ -1,5 +1,5 @@
 const jwt = require('jsonwebtoken');
-const { admin } = require('../config/firebase');
+const { admin, isFirebaseInitialized } = require('../config/firebase');
 const { getJwtSecret } = require('../config/jwt');
 const StoreService = require('../services/storeService');
 const { sendError } = require('../utils/apiResponse');
@@ -23,7 +23,7 @@ const authenticate = async (req, res, next) => {
       userUid = decoded.uid;
       userId = decoded.id;
     } catch {
-      if (process.env.MOCK_AUTH !== 'true') {
+      if (process.env.MOCK_AUTH !== 'true' && isFirebaseInitialized()) {
         try {
           const decodedFirebase = await admin.auth().verifyIdToken(token);
           userEmail = decodedFirebase.email;
