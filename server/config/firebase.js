@@ -2,10 +2,13 @@ const admin = require('firebase-admin');
 
 let app = null;
 
+const stripSurroundingQuotes = (val = '') =>
+  val.trim().replace(/^["']|["']$/g, '').trim();
+
 const hasRealFirebaseConfig = () => {
-  const projectId = process.env.FIREBASE_PROJECT_ID?.trim();
-  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim();
-  const privateKey = process.env.FIREBASE_PRIVATE_KEY?.trim();
+  const projectId = stripSurroundingQuotes(process.env.FIREBASE_PROJECT_ID || '');
+  const clientEmail = stripSurroundingQuotes(process.env.FIREBASE_CLIENT_EMAIL || '');
+  const privateKey = stripSurroundingQuotes(process.env.FIREBASE_PRIVATE_KEY || '');
 
   if (!projectId || !clientEmail || !privateKey) return false;
   if (
@@ -33,9 +36,11 @@ const initFirebase = () => {
   }
 
   const serviceAccount = {
-    projectId: process.env.FIREBASE_PROJECT_ID.trim(),
-    clientEmail: process.env.FIREBASE_CLIENT_EMAIL.trim(),
-    privateKey: process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n'),
+    projectId: stripSurroundingQuotes(process.env.FIREBASE_PROJECT_ID || ''),
+    clientEmail: stripSurroundingQuotes(process.env.FIREBASE_CLIENT_EMAIL || ''),
+    privateKey: stripSurroundingQuotes(process.env.FIREBASE_PRIVATE_KEY || '')
+      .replace(/\\n/g, '\n')
+      .replace(/\r\n/g, '\n'),
   };
 
   try {
