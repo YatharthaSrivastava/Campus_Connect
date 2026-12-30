@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const StoreService = require('../services/storeService');
 const { validateInstitutionalEmail } = require('../utils/domainValidator');
 const { sendSuccess, sendError } = require('../utils/apiResponse');
-const { admin, isFirebaseInitialized } = require('../config/firebase');
+const { isFirebaseInitialized, getFirebaseAdminAuth } = require('../config/firebase');
 const { getJwtSecret } = require('../config/jwt');
 
 const BCRYPT_ROUNDS = 10;
@@ -97,7 +97,7 @@ const verifyTokenAndDomain = async (req, res) => {
         return sendError(res, 'Valid Firebase bearer token is required.', 401);
       }
       try {
-        const decoded = await admin.auth().verifyIdToken(idToken);
+        const decoded = await getFirebaseAdminAuth().verifyIdToken(idToken);
         uid = decoded.uid;
         verifiedEmail = (decoded.email || '').toLowerCase().trim();
         displayName = (decoded.name || '').trim();

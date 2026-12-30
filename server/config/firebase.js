@@ -1,4 +1,5 @@
-const admin = require('firebase-admin');
+const { initializeApp, cert, getApps, getApp } = require('firebase-admin/app');
+const { getAuth } = require('firebase-admin/auth');
 
 let app = null;
 
@@ -44,9 +45,12 @@ const initFirebase = () => {
   };
 
   try {
-    app = admin.initializeApp({
-      credential: admin.credential.cert(serviceAccount),
-    });
+    app =
+      getApps().length > 0
+        ? getApp()
+        : initializeApp({
+            credential: cert(serviceAccount),
+          });
     console.log('✅ Firebase Admin SDK Initialized');
     return app;
   } catch (err) {
@@ -55,6 +59,17 @@ const initFirebase = () => {
   }
 };
 
-const isFirebaseInitialized = () => Boolean(app);
+const isFirebaseInitialized = () => Boolean(app || getApps().length > 0);
 
-module.exports = { initFirebase, isFirebaseInitialized, admin };
+const getFirebaseAdminAuth = () => {
+  if (!isFirebaseInitialized()) {
+    throw new Error('Firebase Admin SDK is not initialized.');
+  }
+  return getAuth(app || getApp());
+};
+
+module.exports = {
+  initFirebase,
+  isFirebaseInitialized,
+  getFirebaseAdminAuth,
+};
