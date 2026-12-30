@@ -80,7 +80,7 @@ export default function HomePage() {
                 CampusConnect
               </span>
               <span className="hidden md:inline-block ml-2 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#E9D8A6] text-[#001219] border border-[#0A9396]/20 whitespace-nowrap">
-                Multi-Campus
+                Multi-Campus Connected
               </span>
             </div>
           </div>
