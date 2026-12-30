@@ -3,57 +3,73 @@
 [![Next.js](https://img.shields.io/badge/Next.js-16.3-black?logo=next.js)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-blue?logo=react)](https://react.dev/)
 [![Node.js](https://img.shields.io/badge/Node.js-Express%205-green?logo=node.js)](https://nodejs.org/)
-[![TailwindCSS](https://img.shields.io/badge/TailwindCSS-v4-38bdf8?logo=tailwindcss)](https://tailwindcss.com/)
+[![MongoDB Atlas](https://img.shields.io/badge/MongoDB-Atlas%20%2F%20Mongoose%209-47A248?logo=mongodb&logoColor=white)](https://www.mongodb.com/atlas)
+[![Firebase Auth](https://img.shields.io/badge/Firebase-Auth-FFCA28?logo=firebase&logoColor=black)](https://firebase.google.com/)
+[![Cloudinary](https://img.shields.io/badge/Cloudinary-CDN-3448C5?logo=cloudinary&logoColor=white)](https://cloudinary.com/)
 [![Socket.io](https://img.shields.io/badge/Socket.io-Real--Time-black?logo=socket.io)](https://socket.io/)
+[![TailwindCSS](https://img.shields.io/badge/TailwindCSS-v4-38bdf8?logo=tailwindcss)](https://tailwindcss.com/)
 [![License](https://img.shields.io/badge/License-ISC-purple.svg)](LICENSE)
 
-**CampusConnect** is a multi-campus, peer-to-peer academic platform built for college students. It brings together a verified gear marketplace with AI image checks, real-time 1-on-1 direct messaging, same-college peer skill matching, live study group rooms, and a cryptographically verified in-person handshake workflow.
+**CampusConnect** (`Multi-Campus Connected`) is a production-ready, multi-campus peer-to-peer academic platform built for college students. It combines **Firebase Auth (Google Sign-In, email verification, and password reset)**, a **MongoDB Atlas–backed marketplace** with **Gemini Vision image verification** and **Cloudinary CDN uploads**, **persistent real-time 1-on-1 messaging**, **same-college peer skill matching**, **live study group rooms**, and a **cryptographically verified real-time in-person handshake workflow**.
 
 ---
 
-## Key Features
+## Live Deployment
 
-### 1. Multi-Campus Onboarding & Real Profile Data
-- **Open Email Support**: Students can sign up or sign in with any personal email (Gmail, Yahoo, Outlook) or institutional domain.
-- **College-First Registration**: Select your college from the built-in directory or enter a custom institution during sign-up.
-- **No Hardcoded Peers or Demo Listings**: Only real student accounts and verified user-submitted listings appear in the marketplace, peer skill matcher, and campus member views.
-- **Profile Setup Prompt**: Newly registered users are prompted via a modal (`ProfileSetupPromptModal`) to fill in their real roll number, department, academic year, section, bio, and skills rather than auto-filled placeholders.
+| Layer | Host | URL |
+| :--- | :--- | :--- |
+| **Frontend (Next.js)** | Vercel | https://campus-connect-dusky-gamma.vercel.app |
+| **Backend API & WebSockets** | Render (`render.yaml` Blueprint) | https://campusconnect-api-sbch.onrender.com |
+| **API Health Check** | Render (monitored via UptimeRobot every 10 min) | https://campusconnect-api-sbch.onrender.com/health |
+| **Database** | MongoDB Atlas | Cloud replica set (`campusconnect`) |
+| **Media Storage** | Cloudinary | HTTPS CDN URLs (`res.cloudinary.com`) |
 
-### 2. Campus Marketplace with Gemini Vision Verification
-- **Direct Price-Based Listings**: List and purchase textbooks, lab coats, drafting tools, and electronics priced directly in INR with condition grades and seller notes.
-- **Strict Image Verification**: Every listing requires an uploaded image or valid HTTP(S) image URL. Before publishing, the backend sends the image to the Gemini Vision API (`server/services/imageVerifier.js`) to confirm it genuinely matches the listing title and category, rejecting memes, blank photos, screenshots, and unrelated objects.
-- **Swappable Verification Provider**: Image moderation sits behind a single `verifyListingImage()` interface so a custom self-trained model can replace Gemini without changing controller logic.
-- **Buyer-Seller Pre-Purchase Chat**: Clicking **Buy Now** opens a dedicated 1-on-1 chat modal (`ItemChatModal`) tied to that listing so buyers and sellers can confirm condition, negotiate price, and pick a meetup spot before initiating the handshake.
+---
 
-### 3. Real-Time 1-on-1 Direct Messaging
-- **Unified Messages Inbox (`/messages`)**: Manage all marketplace enquiries and mentor/peer direct messages in one real-time split inbox with search and filters (**All**, **Marketplace**, **Mentors/Peers**).
-- **Socket.io + REST Fallback**: Messages broadcast instantaneously over Socket.io (`join_direct_chat`, `send_direct_message`, `receive_direct_message`) with a 30 messages/minute throttle and automatic REST API fallback.
-- **Start New DMs**: Pick any matched peer or mentor from your campus to open a direct conversation.
-- **One-Click Handshake Launch**: Marketplace threads include a **Verify & Buy** button to move directly into the secure meetup screen.
+## Key Features & Current Functionality
 
-### 4. Same-College Peer Skill Exchange & Mentorship
-- **Authenticated Same-College Filtering**: `/api/v1/skills/match` requires authentication and returns only peers registered at the logged-in user's college.
-- **Search & Level Filters**: Filter mentors by subject or skill keyword (e.g., DBMS, React, DSA, Python) and experience level.
-- **Direct Messaging & Session Booking**: Message a mentor directly or schedule a 1-on-1 mentorship study room at a campus location.
+### 1. Secure Authentication & Multi-Campus Onboarding
+- **Continue with Google**: One-click Google Sign-In powered by Firebase Auth (`signInWithPopup`) with automatic profile name & avatar sync.
+- **Email Verification**: Email/password sign-ups receive a Firebase verification link (`sendEmailVerification`) with a **Resend verification email** option. Unverified email accounts are blocked from full sign-in (`403 EMAIL_NOT_VERIFIED`).
+- **Forgot Password / Self-Service Reset**: Built-in **Forgot password?** flow on both the Auth Modal and `/login` page sends secure reset links (`sendPasswordResetEmail`).
+- **Backend Token Exchange & Legacy Compatibility**: Verified Firebase ID tokens are exchanged via `POST /api/v1/auth/verify` for app-signed JWTs (`7d` expiry), while `bcryptjs` password hashing remains available for direct/legacy accounts.
+- **College-First Onboarding**: Students pick their college from the built-in directory or enter a custom institution. New accounts are prompted via `ProfileSetupPromptModal` to fill in real roll number, department, year, section, bio, and skills — no hardcoded demo peers or listings.
 
-### 5. Real-Time Study Group Finder & Live Rooms
-- **Active Campus Sessions**: Browse or host subject-based study rooms tagged with subject codes and physical campus meetup spots (library pods, CS labs, courtyards).
-- **Live Room Chat**: Real-time group coordination powered by Socket.io (`join_study_room`, `send_message`, `receive_message`).
+### 2. Persistent MongoDB Atlas Data Layer
+- **7 Mongoose Collections**: `User`, `Listing`, `Conversation`, `ChatMessage`, `StudySession`, `Transaction`, and `Rating` with production compound, text, sparse unique, and `2dsphere` geospatial indexes.
+- **Resilient Connection Management**: Dynamic `readyState` tracking, connection pooling (`maxPoolSize: 20`, `minPoolSize: 2`), disconnect/reconnect listeners, graceful `SIGTERM`/`SIGINT` shutdown, fail-fast startup in production, and automatic public DNS fallback for restricted local `mongodb+srv://` resolvers.
+- **Preserved Transaction History**: Pending OTP handshakes expire after 15 minutes via an `expiresAt` TTL index that is `$unset` upon completion or cancellation — so completed and cancelled trade history is **never** auto-deleted.
 
-### 6. Cryptographic Handshake Verification & Peer Ratings
-- **Dual-Mode Interface**: Switch cleanly between **Buyer (Verify)** and **Seller (Show Code)** views.
-- **CSPRNG OTP & Ephemeral QR Code**: Initiating a purchase generates a random 6-digit OTP (hashed with SHA-256) and a signed JWT QR payload with a 15-minute TTL countdown.
-- **Constant-Time Verification**: Server-side `crypto.timingSafeEqual` verifies the submitted OTP or QR payload with lockout protection after 5 failed attempts.
-- **Cancel Trade & Empty State**: Users with no active trade see a clear empty state instead of mock data, and active pending handshakes can be cancelled at any time.
-- **Post-Exchange Reviews**: After verification completes, buyers can submit star ratings, quick endorsement tags, and feedback that appear on peer profiles and unlock trust badges.
+### 3. Verified Campus Marketplace with AI Moderation & Cloud CDN
+- **Direct Price-Based Listings**: Buy and sell textbooks, lab coats, drafting tools, and electronics priced in INR with condition grades, seller notes, search, category pills, and **All Status / Active / Sold** server-backed filtering.
+- **Client-Side Image Compression**: Uploaded photos are automatically resized (`max 1280px`) and compressed as JPEG (`0.82` quality) in the browser via `<canvas>` to keep uploads fast and avoid `413` payload errors on mobile photos.
+- **Strict Gemini Vision Moderation**: Every listing requires an image verified by `verifyListingImage()` (`server/services/imageVerifier.js`) to confirm the photo genuinely matches the item title and category — rejecting memes, blank photos, screenshots, and unrelated objects.
+- **Cloudinary CDN Storage**: Verified images are uploaded via signed Cloudinary REST API (`server/services/storageService.js`), storing only lightweight `https://res.cloudinary.com/...` URLs in MongoDB.
+- **Pre-Purchase 1-on-1 Chat**: Clicking **Buy Now** opens a dedicated listing chat (`ItemChatModal`) to confirm condition, negotiate price, and agree on a campus meetup spot before starting the handshake.
 
-### 7. Dark Grey Theme Toggle & Branding
-- **System-Aware Dark Mode**: Toggle between light mode (Ocean Sunset palette) and a dark grey surface theme via `ThemeToggle` in the navbar and landing page header. Preferences persist in `localStorage` (`cc_theme`).
-- **Custom Brand Identity**: Includes the CampusConnect icon (`public/campusconnect-icon.png`) rendered consistently across all pages via the reusable `BrandLogo` component.
+### 4. Real-Time 1-on-1 Direct Messaging (`/messages`)
+- **Persistent MongoDB Chat**: All conversations and messages persist in `conversations` and `chatmessages` collections — history survives server restarts and device switches.
+- **Unified Split Inbox**: Manage marketplace enquiries and mentor/peer DMs with search and filters (**All**, **Marketplace**, **Mentors/Peers**).
+- **JWT-Authenticated Socket.io + REST Fallback**: Real-time delivery (`join_direct_chat`, `send_direct_message`, `receive_direct_message`) with `30 msgs/min` throttling and automatic REST fallback.
+- **Strict Participant Authorization**: Non-participants receive `403 Forbidden` on both REST endpoints and WebSocket events.
+- **One-Click Handshake Launch**: Marketplace threads include a **Verify & Buy** button to jump directly to the verification screen.
 
-### 8. Fully Responsive Layout
-- Engineered for mobile phones (320px+), tablets, laptops, and wide desktops using Tailwind CSS v4 breakpoints and `dvh` viewport units.
-- Includes a mobile-friendly navigation menu with a compact scrollable tab bar, a master-detail toggle for the Messages inbox (with a Back button on screens narrower than `lg`), 320px-safe 6-box OTP inputs, horizontal scroll protection (`overflow-x: clip`), and scrollable full-height modals.
+### 5. Real-Time Cryptographic Handshake & Seller Notifications (`/handshake`)
+- **Database-Synced Dual Views**: Active pending handshakes load directly from `GET /api/v1/exchange/active` (not just `localStorage`), automatically opening **Seller (Show Code)** for the seller and **Buyer (Verify)** for the buyer.
+- **Live Incoming Sale Alert Banner**: When a buyer clicks **Verify & Buy**, Socket.io instantly pushes `handshake_initiated` to the seller's personal room (`user_<id>`), displaying a live notification banner + badge dot in `Navbar` on **any** dashboard page with a 1-click **Show Handshake Code →** button.
+- **Seller-Only Secret Protection**: The 6-digit CSPRNG OTP is stored hashed with **SHA-256** for verification and encrypted with **AES-256-GCM** solely while pending so **only the seller** can view the OTP & ephemeral signed JWT QR code (never exposed to the buyer, and `$unset` on completion/cancel).
+- **Constant-Time Verification & Atomic Completion**: Uses `crypto.timingSafeEqual` with DB-persisted 5-attempt lockout, atomic `findOneAndUpdate` to prevent double-completion race conditions, real-time `transaction_completed` sync to both users, and a DB-backed **Cancel Trade** button (`POST /api/v1/exchange/cancel`).
+- **Post-Exchange Ratings**: Buyers can submit 1–5 star ratings, quick endorsement tags, and written feedback (enforced unique per transaction + reviewer).
+
+### 6. Same-College Peer Skill Exchange & Study Group Rooms
+- **Same-College Peer Matching (`/skills`)**: Authenticated `/api/v1/skills/match` returns only peers from the logged-in user's campus (indexed via `collegeNameLower`), keeping private emails redacted via `sanitizePublicUser`.
+- **Subject-Based Study Groups (`/study-groups`)**: Browse or host campus-scoped study rooms with subject codes, meetup spots, optional coordinates (`2dsphere` index), and live Socket.io room chat.
+
+### 7. Security, Performance & UX
+- **Zero-Trust API Hardening**: Helmet headers, production CORS origin allowlist (`FRONTEND_URL`), fail-fast `JWT_SECRET` (32+ chars in production), `ObjectId` validation, and campus Wi-Fi NAT-friendly rate limiting (per-user keys when authenticated).
+- **WebSocket Authentication**: Every Socket.io connection verifies the JWT during handshake (`io.use(...)`) and derives sender identity strictly from `socket.user`.
+- **Dark Grey Theme & Brand Identity**: Persistent light/dark toggle (`cc_theme` in `localStorage`) and custom `BrandLogo` icon across every page.
+- **Fully Responsive Design**: Mobile-first layout (`320px+`), `dvh` viewport units, compact mobile tab bar, master-detail `/messages` toggle, 320px-safe 6-box OTP input, and scrollable modals.
 
 ---
 
@@ -61,13 +77,14 @@
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Frontend Framework** | Next.js 16 (App Router, Turbopack), React 19, TypeScript |
-| **Styling & Icons** | Tailwind CSS v4, Lucide React |
-| **Backend API** | Node.js, Express 5 (REST API) |
-| **Real-Time Messaging** | Socket.io (study rooms, 1-on-1 DMs, handshake sync) |
-| **Database & Persistence** | MongoDB / Mongoose with automatic in-memory fallback store |
-| **AI Image Moderation** | Google Gemini Vision API (`gemini-3.5-flash-lite` default) |
-| **Security & Auth** | JWT, Node.js `crypto` (`randomInt`, SHA-256, `timingSafeEqual`), Helmet, Express Rate Limit, Firebase Admin SDK (with `MOCK_AUTH` mode) |
+| **Frontend** | Next.js 16 (App Router, Turbopack), React 19, TypeScript, Tailwind CSS v4, Lucide React |
+| **Backend API** | Node.js, Express 5 (REST API), Render (`render.yaml` Blueprint) |
+| **Real-Time** | Socket.io 4 (JWT-authenticated rooms, personal alerts, DMs, study chat, handshake sync) |
+| **Database** | MongoDB Atlas, Mongoose 9 (with dev-only in-memory fallback) |
+| **Authentication** | Firebase Auth (Google, Email Verification, Password Reset), Firebase Admin SDK, JWT, `bcryptjs` |
+| **Image Pipeline** | HTML5 `<canvas>` compression, Google Gemini Vision API (`gemini-3.5-flash-lite`), Cloudinary CDN |
+| **Security** | Node `crypto` (`randomInt`, SHA-256, `timingSafeEqual`, AES-256-GCM), Helmet, Express Rate Limit, CORS allowlist |
+| **Monitoring** | `/health` endpoint (DB + storage status) + UptimeRobot 10-min keep-awake monitor |
 
 ---
 
@@ -76,144 +93,154 @@
 ```text
 Campus_Connect/
 |-- public/
-|   `-- campusconnect-icon.png     # CampusConnect brand icon
+|   `-- campusconnect-icon.png         # CampusConnect brand icon
+|-- render.yaml                        # Render Blueprint for backend deployment
 |-- server/
-|   |-- config/                    # MongoDB connection and Firebase Admin setup
-|   |-- controllers/               # auth, chat, exchange, marketplace, rating, skills, studyGroup, user
-|   |-- middlewares/               # JWT/Firebase auth middleware and rate limiters
-|   |-- models/                    # Mongoose schemas (User, Listing, StudySession, Transaction, Rating)
-|   |-- routes/                    # Express routers under /api/v1
+|   |-- config/
+|   |   |-- db.js                      # MongoDB Atlas pool, listeners, DNS SRV fallback, fail-fast prod check
+|   |   |-- firebase.js                # Safe Firebase Admin SDK initializer (auto-skips if unset)
+|   |   `-- jwt.js                     # Centralized JWT_SECRET validator
+|   |-- controllers/                   # auth, chat, exchange, marketplace, rating, skills, studyGroup, user
+|   |-- middlewares/                   # JWT/Firebase auth middleware & campus-safe rate limiters
+|   |-- models/                        # User, Listing, Conversation, ChatMessage, StudySession, Transaction, Rating
+|   |-- routes/                        # Express routers under /api/v1
 |   |-- services/
-|   |   |-- cryptoService.js       # CSPRNG OTP, SHA-256 hashing, timingSafeEqual, QR JWT
-|   |   |-- imageVerifier.js       # Gemini Vision marketplace image verification service
-|   |   `-- storeService.js        # Dual-mode MongoDB and in-memory persistence layer
-|   |-- sockets/                   # Socket.io room, DM, and handshake handlers
-|   |-- utils/                     # Standardized API response and email validation helpers
-|   `-- server.js                  # Express and Socket.io server entry point
+|   |   |-- cryptoService.js           # CSPRNG OTP, SHA-256, timingSafeEqual, AES-256-GCM, QR JWT
+|   |   |-- imageVerifier.js           # Gemini Vision marketplace image verification
+|   |   |-- storageService.js          # Signed Cloudinary CDN uploader (dev-only inline fallback)
+|   |   `-- storeService.js            # MongoDB Atlas + dev fallback persistence layer
+|   |-- sockets/
+|   |   `-- socketHandler.js           # JWT-authenticated Socket.io rooms, DMs & live handshake events
+|   |-- utils/                         # Standardized API response & email validation helpers
+|   `-- server.js                      # Express + Socket.io entry point, CORS, health, graceful shutdown
 |-- src/
 |   |-- app/
-|   |   |-- (auth)/                # login, register, setup-profile pages
-|   |   |-- (dashboard)/           # dashboard, marketplace, messages, skills, study-groups, handshake, profile
-|   |   |-- globals.css            # Tailwind v4 setup, theme overrides, responsive utilities
-|   |   |-- layout.tsx             # Root layout, fonts, viewport config, providers
-|   |   `-- page.tsx               # Responsive landing page
-|   |-- components/                # BrandLogo, Navbar, ThemeToggle, AuthModal, ItemChatModal, ProfileSetupPromptModal
-|   |-- context/                   # AuthContext and ThemeContext
-|   |-- lib/                       # apiClient (Axios), colleges list, socket manager
-|   `-- types/                     # Shared TypeScript interfaces
+|   |   |-- (auth)/                    # login, register, setup-profile
+|   |   |-- (dashboard)/               # dashboard, marketplace, messages, skills, study-groups, handshake, profile
+|   |   |-- globals.css                # Tailwind v4 styles, dark grey theme, responsive utilities
+|   |   |-- layout.tsx                 # Root layout & providers
+|   |   `-- page.tsx                   # Responsive landing page ("Multi-Campus Connected")
+|   |-- components/                    # AuthModal, Navbar (live sale banner), ItemChatModal, BrandLogo, ThemeToggle, ProfileSetupPromptModal
+|   |-- context/                       # AuthContext (Firebase + legacy fallback) & ThemeContext
+|   |-- lib/                           # apiClient (Axios), firebaseClient, socket, colleges
+|   `-- types/                         # Shared TypeScript interfaces
 |-- tests/
-|   `-- e2e_verification.js        # End-to-end API smoke test script
-|-- .env.example                   # Environment variable template
-|-- next.config.ts                 # Next.js configuration (API rewrite proxy to port 5000)
-|-- nodemon.json                   # Backend auto-reload configuration
-|-- package.json                   # Unified dependencies and npm scripts
-|-- postcss.config.mjs             # PostCSS / Tailwind CSS configuration
-|-- tsconfig.json                  # TypeScript compiler configuration
-`-- README.md
+|   `-- e2e_verification.js            # End-to-end API verification script
+|-- .env.example                       # Complete environment variable template
+|-- next.config.ts                     # Dynamic BACKEND_URL rewrite proxy & Cloudinary remotePatterns
+`-- package.json                       # Unified dependencies and scripts
 ```
 
 ---
 
-## Installation & Setup
+## Local Setup & Environment Variables
 
 ### Prerequisites
-- Node.js v18 or higher (v20+ recommended)
-- npm v9 or higher
-- Git
+- Node.js v18+ (v20+ recommended) & npm v9+
+- MongoDB Atlas cluster (`MONGODB_URI`)
+- Gemini API key (`GEMINI_API_KEY`)
+- *(Recommended)* Cloudinary account for image CDN
+- *(Recommended)* Firebase project for Google Sign-In, Email Verification & Forgot Password
 
-### 1. Clone the Repository
+### 1. Clone & Install
 ```bash
 git clone https://github.com/YatharthaSrivastava/Campus_Connect.git
 cd Campus_Connect
-```
-
-### 2. Install Dependencies
-```bash
 npm install
 ```
 
-### 3. Configure Environment Variables
-Create `.env` (backend) and `.env.local` (frontend) based on `.env.example`:
-
-```bash
-cp .env.example .env
-cp .env.example .env.local
-```
+### 2. Configure Environment Variables
+Copy `.env.example` into `.env` (backend) and `.env.local` (frontend):
 
 ```env
-# Server Configuration
+# ── Backend (.env) ──────────────────────────────────────────────────────────
 PORT=5000
 NODE_ENV=development
+JSON_BODY_LIMIT=10mb
 
-# Database (Optional - falls back to in-memory mode if omitted or placeholder)
-MONGODB_URI=mongodb://localhost:27017/campus_connect
+# MongoDB Atlas (required in production)
+MONGODB_URI=mongodb+srv://<user>:<password>@<cluster-host>/campusconnect?retryWrites=true&w=majority
 
-# Authentication & Security
-JWT_SECRET=your_super_secret_jwt_key_here
-MOCK_AUTH=true
-ALLOWED_DOMAINS=psit.ac.in
+# JWT (must be 32+ random characters in production)
+JWT_SECRET=replace_with_a_strong_32_plus_char_random_secret
+JWT_EXPIRES_IN=7d
 
-# CORS / Frontend URL
+# CORS allowlist (comma-separated, no trailing slash)
 FRONTEND_URL=http://localhost:3000
 
-# Gemini Vision API (required for marketplace listing image verification)
-GEMINI_API_KEY=your_gemini_api_key_here
+# Gemini Vision API (strict listing image verification)
+GEMINI_API_KEY=your_gemini_api_key
 GEMINI_MODEL=gemini-3.5-flash-lite
 
-# Client-Side Endpoints (.env.local)
+# Cloudinary CDN (required in production for listing photo uploads)
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
+
+# Firebase Admin SDK (from Service Accounts -> Generate new private key JSON)
+MOCK_AUTH=false
+FIREBASE_PROJECT_ID=your-project-id
+FIREBASE_CLIENT_EMAIL=firebase-adminsdk@your-project.iam.gserviceaccount.com
+FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nYOUR_PRIVATE_KEY\n-----END PRIVATE KEY-----\n"
+
+# ── Frontend (.env.local / Vercel) ──────────────────────────────────────────
+BACKEND_URL=http://localhost:5000
 NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1
 NEXT_PUBLIC_SOCKET_URL=http://localhost:5000
-NEXT_PUBLIC_MOCK_AUTH=true
+
+# Firebase Client SDK (enables Google Sign-In, Email Verification & Forgot Password)
+NEXT_PUBLIC_FIREBASE_API_KEY=your_web_api_key
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your-project-id.firebaseapp.com
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=your-project-id
+NEXT_PUBLIC_FIREBASE_APP_ID=your_web_app_id
 ```
 
-> Do not commit `.env`, `.env.local`, private keys, or API secrets to version control. Only `.env.example` should be tracked.
+> Never commit `.env`, `.env.local`, or Firebase service account `.json` files to Git.
+
+### 3. Run Locally
+Open two terminals from the repository root:
+
+```bash
+# Terminal 1 — Backend API & WebSocket server (port 5000)
+npm run dev:backend
+
+# Terminal 2 — Next.js frontend (port 3000)
+npm run dev
+```
+
+- Frontend: `http://localhost:3000`
+- Backend API: `http://localhost:5000/api/v1`
+- Health check: `http://localhost:5000/health`
 
 ---
 
-## Running Locally
+## Deploying to Production (Vercel + Render + Atlas + Firebase)
 
-Start the backend and frontend in separate terminals from the repository root.
-
-### Backend API & WebSocket Server (Port 5000)
-```bash
-npm run dev:backend
-# or
-npm run dev:server
-```
-- API base URL: `http://localhost:5000/api/v1`
-- WebSocket server: `ws://localhost:5000`
-- Health check: `http://localhost:5000/health`
-
-### Frontend Dev Server (Port 3000)
-```bash
-npm run dev:frontend
-# or
-npm run dev
-```
-- Local URL: `http://localhost:3000`
-- Requests to `/api/v1/*` are proxied to `http://localhost:5000/api/v1/*` via `next.config.ts`.
-
-### Production Build
-```bash
-npm run build
-npm run start
-npm run start:server
-```
+1. **Backend (Render)**:
+   - Connect this repository via **New → Blueprint** (uses [render.yaml](render.yaml)) or create a Node Web Service (`npm install` / `npm run start:server` / health check `/health`).
+   - Add `MONGODB_URI`, `FRONTEND_URL`, `GEMINI_API_KEY`, `CLOUDINARY_*`, and `FIREBASE_*` (`JWT_SECRET` is auto-generated).
+   - Ensure **MongoDB Atlas → Network Access** allows Render's connections.
+2. **Frontend (Vercel)**:
+   - Add `BACKEND_URL`, `NEXT_PUBLIC_SOCKET_URL`, `NEXT_PUBLIC_API_URL`, and the 4 `NEXT_PUBLIC_FIREBASE_*` variables.
+   - Add your Vercel domain to **Firebase Console → Authentication → Settings → Authorized domains**.
+   - **Redeploy** Vercel so `next.config.ts` and client Firebase vars are baked into the build.
+3. **Keep Backend Warm (Optional, Free)**:
+   - Configure **UptimeRobot** or **cron-job.org** to ping `https://<your-render-url>/health` every **10 minutes**.
 
 ---
 
 ## API Overview
 
-| Module | Base Path | Highlights |
+| Module | Base Path | Endpoints |
 | :--- | :--- | :--- |
-| **Auth** | `/api/v1/auth` | `POST /register`, `POST /login`, `POST /verify`, `GET /session` |
-| **Users** | `/api/v1/users` | `PATCH /profile`, `GET /leaderboard` (same-college peers), `GET /search`, `GET /transactions/my`, `GET /:userId` |
-| **Marketplace** | `/api/v1/marketplace` | `GET /` (filter by category/status), `POST /` (Gemini image verification), `GET /:id` |
-| **Chat** | `/api/v1/chat` | `GET /conversations`, `POST /conversations`, `GET /:roomId`, `POST /:roomId` |
-| **Skills** | `/api/v1/skills` | `GET /match` (authenticated, same-college matching) |
-| **Study Groups** | `/api/v1/study-groups` | `GET /`, `POST /` |
-| **Exchange** | `/api/v1/exchange` | `POST /initiate` (OTP + QR JWT), `POST /verify` (constant-time OTP/QR check with rate limit) |
-| **Ratings** | `/api/v1/ratings` | `POST /`, `GET /user/:userId` |
+| **Auth** | `/api/v1/auth` | `POST /register`, `POST /login`, `POST /verify` (Firebase ID token → JWT, enforces email verification), `GET /session` |
+| **Users** | `/api/v1/users` | `PATCH /profile`, `GET /leaderboard` (same-college), `GET /search`, `GET /transactions/my`, `GET /:userId` (public fields redacted for others) |
+| **Marketplace** | `/api/v1/marketplace` | `GET /` (`category`, `status=active\|sold\|all`, `college`, `page`, `limit`), `POST /` (Gemini verify + Cloudinary upload), `GET /:id` |
+| **Chat** | `/api/v1/chat` | `GET /conversations`, `POST /conversations`, `GET /:roomId`, `POST /:roomId` (participants only, `403` otherwise) |
+| **Skills** | `/api/v1/skills` | `GET /match` (authenticated, same-college filtering) |
+| **Study Groups** | `/api/v1/study-groups` | `GET /`, `POST /` (campus-scoped) |
+| **Exchange** | `/api/v1/exchange` | `GET /active` (role-scoped pending handshakes; OTP/QR for seller only), `POST /initiate` (alerts seller via Socket.io), `POST /verify` (constant-time OTP/QR, DB lockout), `POST /cancel` |
+| **Ratings** | `/api/v1/ratings` | `POST /` (unique per transaction + reviewer), `GET /user/:userId` |
 
 ---
 
@@ -221,22 +248,15 @@ npm run start:server
 
 | Command | Description |
 | :--- | :--- |
-| `npm run dev` / `npm run dev:frontend` | Start Next.js development server on port 3000 |
-| `npm run dev:backend` / `npm run dev:server` | Start Express + Socket.io backend with nodemon on port 5000 |
+| `npm run dev` / `npm run dev:frontend` | Start Next.js dev server on port `3000` |
+| `npm run dev:backend` / `npm run dev:server` | Start Express + Socket.io server with nodemon on port `5000` |
 | `npm run build` | Build Next.js production bundle |
 | `npm run start` | Start Next.js production server |
-| `npm run start:server` | Start Express backend without nodemon |
-| `npm run lint` | Run ESLint across the project |
-| `npm run test:e2e` | Run the end-to-end verification script against localhost:5000 |
-
----
-
-## Contributing
-1. Keep TypeScript and ESLint checks clean (`npx tsc --noEmit`, `npm run lint`).
-2. Preserve constant-time verification (`crypto.timingSafeEqual`) for all handshake checks.
-3. Ensure new marketplace flows keep image verification enabled and do not reintroduce hardcoded user or listing data.
+| `npm run start:server` | Start Express backend for production |
+| `npm run lint` | Run ESLint |
+| `npm run test:e2e` | Run `tests/e2e_verification.js` against `http://localhost:5000` (or `E2E_BASE_URL`) |
 
 ---
 
 ## License
-This project is licensed under the ISC License.
+Licensed under the **ISC License**.
