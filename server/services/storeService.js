@@ -39,6 +39,19 @@ const normalizeMessageDoc = (doc) => ({
     : doc.timestamp || new Date().toISOString(),
 });
 
+// ── Unique User ID Generator (e.g., CC-7K4M9P) ──────────────────────────────
+const UNIQUE_ID_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+
+const generateUniqueIdCandidate = () => {
+  let code = '';
+  for (let i = 0; i < 6; i += 1) {
+    code += UNIQUE_ID_ALPHABET[crypto.randomInt(0, UNIQUE_ID_ALPHABET.length)];
+  }
+  return `CC-${code}`;
+};
+
+const normalizeUniqueId = (value) => (value || '').toString().trim().toUpperCase();
+
 const normalizeConversationDoc = (doc) => {
   const obj = typeof doc.toObject === 'function' ? doc.toObject() : doc;
   return {
@@ -48,6 +61,7 @@ const normalizeConversationDoc = (doc) => {
       id: p.id || '',
       name: p.name || 'Student',
       email: p.email || '',
+      uniqueId: p.uniqueId || '',
     })),
     listingId: obj.listingId || null,
     listingTitle: obj.listingTitle || '',
@@ -96,6 +110,44 @@ const StoreService = {
     return memoryUsers.find((u) => u._id.toString() === id.toString()) || null;
   },
 
+  async findUserByUniqueId(uniqueId) {
+    const cleanId = normalizeUniqueId(uniqueId);
+    if (!cleanId) return null;
+
+    if (getIsConnected()) {
+      return await User.findOne({ uniqueId: cleanId });
+    }
+    return memoryUsers.find((u) => normalizeUniqueId(u.uniqueId) === cleanId) || null;
+  },
+
+  async generateUniqueUserId() {
+    for (let attempt = 0; attempt < 15; attempt += 1) {
+      const candidate = generateUniqueIdCandidate();
+      const existing = await this.findUserByUniqueId(candidate);
+      if (!existing) return candidate;
+    }
+    return `CC-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+  },
+
+  async ensureUserUniqueId(user) {
+    if (!user) return null;
+    if (user.uniqueId) return user;
+
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const candidate = await this.generateUniqueUserId();
+      try {
+        const updated = await this.updateUser(user._id, { uniqueId: candidate });
+        if (updated) return updated;
+      } catch (err) {
+        if (err && err.code === 11000 && err.keyPattern?.uniqueId) {
+          continue;
+        }
+        throw err;
+      }
+    }
+    return user;
+  },
+
   async createUser(data) {
     const normalized = {
       ...data,
@@ -104,7 +156,24 @@ const StoreService = {
       collegeNameLower: (data.collegeName || '').trim().toLowerCase(),
     };
 
+    if (normalized.uniqueId) {
+      normalized.uniqueId = normalizeUniqueId(normalized.uniqueId);
+    } else {
+      normalized.uniqueId = await this.generateUniqueUserId();
+    }
+
     if (getIsConnected()) {
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        try {
+          return await User.create(normalized);
+        } catch (err) {
+          if (err && err.code === 11000 && err.keyPattern?.uniqueId && !data.uniqueId) {
+            normalized.uniqueId = await this.generateUniqueUserId();
+            continue;
+          }
+          throw err;
+        }
+      }
       return await User.create(normalized);
     }
     const newUser = {
@@ -184,16 +253,19 @@ const StoreService = {
       .slice(skip, skip + safeLimit);
   },
 
-  // Listings
+  // Listings (strictly scoped to a single college)
   async getListings({ category, status = 'active', collegeName, page = 1, limit = 50 } = {}) {
-    const { skip, limit: safeLimit } = clampPagination(page, limit, 100);
     const normalizedCollege = (collegeName || '').trim().toLowerCase();
+    if (!normalizedCollege) {
+      return [];
+    }
+
+    const { skip, limit: safeLimit } = clampPagination(page, limit, 100);
 
     if (getIsConnected()) {
-      const q = {};
+      const q = { collegeNameLower: normalizedCollege };
       if (category) q.category = category;
       if (status && status !== 'all') q.status = status;
-      if (normalizedCollege) q.collegeNameLower = normalizedCollege;
       return await Listing.find(q).sort({ createdAt: -1 }).skip(skip).limit(safeLimit);
     }
 
@@ -201,7 +273,7 @@ const StoreService = {
       .filter((l) => {
         if (category && l.category !== category) return false;
         if (status && status !== 'all' && l.status !== status) return false;
-        if (normalizedCollege && (l.collegeName || '').trim().toLowerCase() !== normalizedCollege) {
+        if ((l.collegeName || '').trim().toLowerCase() !== normalizedCollege) {
           return false;
         }
         return true;
@@ -500,6 +572,7 @@ const StoreService = {
         id: (p.id || '').toString(),
         name: p.name || 'Student',
         email: (p.email || '').toLowerCase().trim(),
+        uniqueId: normalizeUniqueId(p.uniqueId),
       }));
 
     if (getIsConnected()) {
@@ -519,10 +592,14 @@ const StoreService = {
       }
 
       cleanParticipants.forEach((p) => {
-        const exists = existing.participants.some(
+        const existingP = existing.participants.find(
           (ep) => (p.id && ep.id === p.id) || (p.email && ep.email === p.email)
         );
-        if (!exists) existing.participants.push(p);
+        if (!existingP) {
+          existing.participants.push(p);
+        } else if (p.uniqueId && !existingP.uniqueId) {
+          existingP.uniqueId = p.uniqueId;
+        }
       });
       if (type && !existing.type) existing.type = type;
       if (listingId && !existing.listingId) existing.listingId = listingId.toString();
@@ -556,10 +633,14 @@ const StoreService = {
       memoryConversations.unshift(conv);
     } else {
       cleanParticipants.forEach((p) => {
-        const exists = conv.participants.some(
+        const existingP = conv.participants.find(
           (ep) => (p.id && ep.id === p.id) || (p.email && ep.email === p.email)
         );
-        if (!exists) conv.participants.push(p);
+        if (!existingP) {
+          conv.participants.push(p);
+        } else if (p.uniqueId && !existingP.uniqueId) {
+          existingP.uniqueId = p.uniqueId;
+        }
       });
       if (type && !conv.type) conv.type = type;
       if (listingId && !conv.listingId) conv.listingId = listingId;

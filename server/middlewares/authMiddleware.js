@@ -62,6 +62,7 @@ const authenticate = async (req, res, next) => {
       });
     }
 
+    user = await StoreService.ensureUserUniqueId(user);
     req.user = user;
     next();
   } catch (err) {

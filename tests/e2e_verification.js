@@ -43,7 +43,7 @@ async function runVerification() {
     assert(health.ok, `Health check failed (${health.status})`);
     console.log(`✅ 1. Health OK — database: ${health.data.database}, storage: ${health.data.imageStorage}`);
 
-    // 2. Real registration with bcrypt password
+    // 2. Real registration with bcrypt password + unique ID generation
     const regA = await req(`${BASE_URL}/auth/register`, {
       method: 'POST',
       body: JSON.stringify(userA),
@@ -51,7 +51,9 @@ async function runVerification() {
     assert(regA.status === 201 && regA.data.data?.token, `Register A failed: ${regA.data.message}`);
     const tokenA = regA.data.data.token;
     const idA = regA.data.data.user.id;
-    console.log('✅ 2. Registration with password hash OK');
+    const uniqueIdA = regA.data.data.user.uniqueId;
+    assert(uniqueIdA && /^CC-[A-Z0-9]+$/.test(uniqueIdA), `Expected uniqueId for user A, got ${uniqueIdA}`);
+    console.log(`✅ 2. Registration with password hash & unique ID (${uniqueIdA}) OK`);
 
     // 3. Duplicate registration rejected with 409
     const dupReg = await req(`${BASE_URL}/auth/register`, {
@@ -92,6 +94,9 @@ async function runVerification() {
     });
     assert(regE.status === 201, `Register Outsider failed: ${regE.data.message}`);
     const tokenE = regE.data.data.token;
+    const uniqueIdE = regE.data.data.user.uniqueId;
+    const uniqueIdB = regB.data.data.user.uniqueId;
+    assert(uniqueIdB && uniqueIdE && uniqueIdA !== uniqueIdB && uniqueIdB !== uniqueIdE, 'Unique IDs must be distinct');
 
     const headersA = { Authorization: `Bearer ${tokenA}` };
     const headersB = { Authorization: `Bearer ${tokenB}` };
@@ -148,20 +153,37 @@ async function runVerification() {
     assert(groupRes.status === 201, `Create study group failed: ${groupRes.data.message}`);
     console.log('✅ 8. Study group creation OK');
 
-    // 9. Marketplace read & pagination
-    const marketRes = await req(`${BASE_URL}/marketplace?page=1&limit=10`);
+    // 9. Marketplace requires auth & is scoped to same college
+    const marketUnauth = await req(`${BASE_URL}/marketplace?page=1&limit=10`);
+    assert(marketUnauth.status === 401, `Expected 401 for unauthenticated marketplace request, got ${marketUnauth.status}`);
+    const marketRes = await req(`${BASE_URL}/marketplace?page=1&limit=10`, { headers: headersA });
     assert(marketRes.ok && Array.isArray(marketRes.data.data), 'Marketplace list failed');
-    console.log(`✅ 9. Marketplace query & pagination OK (${marketRes.data.data.length} items)`);
+    const leakedForeign = marketRes.data.data.some(
+      (item) => (item.collegeName || '').trim().toLowerCase() !== userA.collegeName.toLowerCase()
+    );
+    assert(!leakedForeign, 'Marketplace returned listings from another college');
+    console.log(`✅ 9. Marketplace auth & college scoping OK (${marketRes.data.data.length} items)`);
 
-    // 10. Verify unauthorized request to /chat/conversations fails
+    // 10. Search any user by unique ID (even cross-college) & reject missing ID
+    const findByIdRes = await req(
+      `${BASE_URL}/users/find-by-id?uniqueId=${encodeURIComponent(uniqueIdE.toLowerCase())}`,
+      { headers: headersA }
+    );
+    assert(findByIdRes.ok && findByIdRes.data.data?.uniqueId === uniqueIdE, 'Find by uniqueId (cross-college) failed');
+    assert(!findByIdRes.data.data?.email, 'Public uniqueId lookup must not expose email');
+    const badFindRes = await req(`${BASE_URL}/users/find-by-id?uniqueId=CC-NOPE00`, { headers: headersA });
+    assert(badFindRes.status === 404, `Expected 404 for unknown uniqueId, got ${badFindRes.status}`);
+    console.log(`✅ 10. Unique ID lookup (cross-college, case-insensitive) OK`);
+
+    // 11. Verify unauthorized request to /chat/conversations fails
     const unauth = await req(`${BASE_URL}/chat/conversations`);
     assert(unauth.status === 401, `Expected 401 for unauthenticated chat request, got ${unauth.status}`);
-    console.log('✅ 10. Unauthenticated access rejected (401)');
+    console.log('✅ 11. Unauthenticated access rejected (401)');
 
     // Sanity check idA referenced
     assert(Boolean(idA), 'User A ID missing');
 
-    console.log('\n🎉 ALL 10 E2E VERIFICATION CHECKS PASSED!');
+    console.log('\n🎉 ALL 11 E2E VERIFICATION CHECKS PASSED!');
   } catch (err) {
     console.error('❌ Verification failed:', err.message);
     process.exit(1);

@@ -13,6 +13,9 @@ import {
   Package,
   Lock,
   CheckCircle2,
+  Copy,
+  Check,
+  Fingerprint,
 } from 'lucide-react';
 
 interface TransactionItem {
@@ -41,6 +44,18 @@ export default function ProfilePage() {
   const [avgRating, setAvgRating] = useState<number>(5.0);
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [activeTab, setActiveTab] = useState<'overview' | 'history' | 'reviews'>('overview');
+  const [copiedId, setCopiedId] = useState(false);
+
+  const handleCopyUniqueId = async () => {
+    if (!user?.uniqueId) return;
+    try {
+      await navigator.clipboard.writeText(user.uniqueId);
+      setCopiedId(true);
+      setTimeout(() => setCopiedId(false), 1800);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
 
   useEffect(() => {
     async function loadData() {
@@ -113,11 +128,29 @@ export default function ProfilePage() {
                 {user?.academicYear ? ` · Year ${user.academicYear}` : ''}
                 {user?.section ? ` · Sec ${user.section}` : ''}
               </p>
-              {user?.collegeId && (
-                <span className="inline-block mt-1 font-mono text-xs bg-gray-100 text-gray-700 px-2 py-0.5 rounded-md font-bold break-all">
-                  Roll: {user.collegeId}
-                </span>
-              )}
+              <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                {user?.uniqueId && (
+                  <button
+                    type="button"
+                    onClick={handleCopyUniqueId}
+                    title="Click to copy your Unique ID"
+                    className="inline-flex items-center gap-1.5 font-mono text-xs bg-[#005F73]/10 hover:bg-[#005F73]/15 text-[#005F73] border border-[#005F73]/25 px-2.5 py-0.5 rounded-md font-extrabold transition cursor-pointer"
+                  >
+                    <Fingerprint className="w-3.5 h-3.5" />
+                    <span>ID: {user.uniqueId}</span>
+                    {copiedId ? (
+                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    ) : (
+                      <Copy className="w-3 h-3 opacity-70" />
+                    )}
+                  </button>
+                )}
+                {user?.collegeId && (
+                  <span className="inline-block font-mono text-xs bg-gray-100 text-gray-700 px-2 py-0.5 rounded-md font-bold break-all">
+                    Roll: {user.collegeId}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 

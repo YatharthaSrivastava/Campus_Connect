@@ -127,6 +127,9 @@ export const userAPI = {
   getMyTransactions: () => apiClient.get('/users/transactions/my'),
 
   getUserById: (userId: string) => apiClient.get(`/users/${userId}`),
+
+  findByUniqueId: (uniqueId: string) =>
+    apiClient.get('/users/find-by-id', { params: { uniqueId } }),
 };
 
 // ── Peer Ratings & Reviews ───────────────────────────────────────────────────
@@ -149,6 +152,7 @@ export const chatAPI = {
     peerId?: string;
     peerName?: string;
     peerEmail?: string;
+    peerUniqueId?: string;
     type?: 'marketplace' | 'direct';
     listingId?: string | null;
     listingTitle?: string;

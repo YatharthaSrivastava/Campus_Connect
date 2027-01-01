@@ -15,6 +15,7 @@ const sanitizeUser = (u) => {
   return {
     id: idStr,
     _id: idStr,
+    uniqueId: u.uniqueId || '',
     email: u.email,
     role: u.role || 'student',
     fullName: u.fullName,
@@ -38,6 +39,7 @@ const sanitizePublicUser = (u) => {
   return {
     id: idStr,
     _id: idStr,
+    uniqueId: u.uniqueId || '',
     fullName: u.fullName,
     collegeName: u.collegeName || '',
     department: u.department || '',
@@ -166,6 +168,7 @@ const verifyTokenAndDomain = async (req, res) => {
       }
     }
 
+    user = await StoreService.ensureUserUniqueId(user);
     const token = signAuthToken(user);
     return sendSuccess(
       res,
@@ -190,7 +193,8 @@ const getSession = async (req, res) => {
     if (!req.user) {
       return sendError(res, 'Unauthorized', 401);
     }
-    return sendSuccess(res, sanitizeUser(req.user));
+    const user = await StoreService.ensureUserUniqueId(req.user);
+    return sendSuccess(res, sanitizeUser(user));
   } catch (err) {
     console.error('Session error:', err);
     return sendError(res, 'Failed to fetch session', 500);
@@ -286,8 +290,9 @@ const login = async (req, res) => {
       return sendError(res, 'Invalid email or password.', 401);
     }
 
-    const safeUser = sanitizeUser(user);
-    const token = signAuthToken(user);
+    const ensuredUser = await StoreService.ensureUserUniqueId(user);
+    const safeUser = sanitizeUser(ensuredUser);
+    const token = signAuthToken(ensuredUser);
 
     return sendSuccess(res, { token, user: safeUser }, 'Logged in successfully');
   } catch (err) {

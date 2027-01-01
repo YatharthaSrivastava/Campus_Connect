@@ -5,6 +5,7 @@ const participantSchema = new mongoose.Schema(
     id: { type: String, default: '' },
     name: { type: String, default: 'Student' },
     email: { type: String, lowercase: true, trim: true, default: '' },
+    uniqueId: { type: String, uppercase: true, trim: true, default: '' },
   },
   { _id: false }
 );

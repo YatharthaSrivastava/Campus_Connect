@@ -42,6 +42,7 @@ const createConversation = async (req, res) => {
       peerId,
       peerName,
       peerEmail,
+      peerUniqueId,
       type = 'direct',
       listingId = null,
       listingTitle = '',
@@ -68,9 +69,21 @@ const createConversation = async (req, res) => {
       roomId,
       type: listingId ? 'marketplace' : type,
       participants: [
-        { id: myId, name: user.fullName || 'Student', email: user.email || '' },
+        {
+          id: myId,
+          name: user.fullName || 'Student',
+          email: user.email || '',
+          uniqueId: user.uniqueId || '',
+        },
         ...(peerId || peerEmail
-          ? [{ id: (peerId || '').toString(), name: peerName || 'Peer', email: peerEmail || '' }]
+          ? [
+              {
+                id: (peerId || '').toString(),
+                name: peerName || 'Peer',
+                email: peerEmail || '',
+                uniqueId: peerUniqueId || '',
+              },
+            ]
           : []),
       ],
       listingId,

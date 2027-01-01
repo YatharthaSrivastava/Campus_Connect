@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { userAPI } from '@/lib/apiClient';
+import { Copy, Check, Fingerprint } from 'lucide-react';
 
 interface CommunityPeer {
   _id: string;
@@ -18,6 +19,18 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const [members, setMembers] = useState<CommunityPeer[]>([]);
   const [loadingMembers, setLoadingMembers] = useState(true);
+  const [copiedId, setCopiedId] = useState(false);
+
+  const handleCopyUniqueId = async () => {
+    if (!user?.uniqueId) return;
+    try {
+      await navigator.clipboard.writeText(user.uniqueId);
+      setCopiedId(true);
+      setTimeout(() => setCopiedId(false), 1800);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
 
   const collegeDisplay = user?.collegeName || 'Pranveer Singh Institute of Technology (PSIT), Kanpur';
 
@@ -159,8 +172,25 @@ export default function DashboardPage() {
           </div>
 
           <div className="bg-white p-3 rounded-2xl border border-gray-200 min-w-0">
-            <span className="text-gray-400 block text-[11px] font-medium">Account Status</span>
-            <span className="font-extrabold text-[#0A9396]">Verified</span>
+            <span className="text-gray-400 block text-[11px] font-medium">Your Unique ID</span>
+            {user?.uniqueId ? (
+              <button
+                type="button"
+                onClick={handleCopyUniqueId}
+                title="Copy your Unique ID so others can message you"
+                className="inline-flex items-center gap-1.5 font-extrabold font-mono text-[#005F73] hover:text-[#0A9396] transition cursor-pointer break-all"
+              >
+                <Fingerprint className="w-3.5 h-3.5 shrink-0" />
+                <span>{user.uniqueId}</span>
+                {copiedId ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                ) : (
+                  <Copy className="w-3 h-3 opacity-60 shrink-0" />
+                )}
+              </button>
+            ) : (
+              <span className="font-extrabold text-[#0A9396]">Generating...</span>
+            )}
           </div>
         </div>
 

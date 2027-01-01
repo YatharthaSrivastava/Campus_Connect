@@ -8,6 +8,14 @@ const userSchema = new mongoose.Schema(
       unique: true,
       index: true,
     },
+    uniqueId: {
+      type: String,
+      unique: true,
+      sparse: true,
+      uppercase: true,
+      trim: true,
+      index: true,
+    },
     email: {
       type: String,
       required: true,

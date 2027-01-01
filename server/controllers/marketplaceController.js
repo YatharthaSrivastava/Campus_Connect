@@ -5,20 +5,29 @@ const { sendSuccess, sendError } = require('../utils/apiResponse');
 
 /**
  * GET /api/v1/marketplace
- * Query Params: category, status, college, page, limit
- * Retrieves active campus gear & textbook listings with pagination.
+ * Query Params: category, status, page, limit
+ * Retrieves active campus gear & textbook listings strictly for the authenticated user's college.
  */
 const getMarketplaceListings = async (req, res) => {
   try {
-    const { category, status = 'active', college, page = 1, limit = 50 } = req.query;
+    const { category, status = 'active', page = 1, limit = 50 } = req.query;
+    const userCollege = (req.user?.collegeName || '').trim();
+    if (!userCollege) {
+      return sendSuccess(
+        res,
+        [],
+        'Set your college in your profile to view marketplace listings.'
+      );
+    }
+
     const listings = await StoreService.getListings({
       category,
       status,
-      collegeName: college,
+      collegeName: userCollege,
       page,
       limit,
     });
-    return sendSuccess(res, listings, 'Active marketplace listings retrieved.');
+    return sendSuccess(res, listings, 'Campus marketplace listings retrieved.');
   } catch (err) {
     console.error('getMarketplaceListings error:', err);
     return sendError(res, 'Failed to fetch marketplace listings', 500);
@@ -31,7 +40,7 @@ const getMarketplaceListings = async (req, res) => {
  */
 const createListing = async (req, res) => {
   try {
-    const { title, price, type, description, category, condition, conditionNotes, images, collegeName } =
+    const { title, price, type, description, category, condition, conditionNotes, images } =
       req.body || {};
 
     if (!title || !title.toString().trim()) {
@@ -99,7 +108,14 @@ const createListing = async (req, res) => {
     }
 
     const seller = req.user;
-    const finalCollege = collegeName || seller.collegeName || '';
+    const finalCollege = (seller?.collegeName || '').trim();
+    if (!finalCollege) {
+      return sendError(
+        res,
+        'Please set your college in your profile before listing an item.',
+        400
+      );
+    }
 
     const newListing = await StoreService.createListing({
       sellerId: seller._id,
@@ -134,6 +150,17 @@ const getListingDetails = async (req, res) => {
     if (!listing) {
       return sendError(res, 'Requested resource or listing ID does not exist.', 404);
     }
+
+    const userCollege = (req.user?.collegeName || '').trim().toLowerCase();
+    const listingCollege = (listing.collegeNameLower || listing.collegeName || '').trim().toLowerCase();
+    if (!userCollege || !listingCollege || userCollege !== listingCollege) {
+      return sendError(
+        res,
+        'Forbidden: This listing is only visible to students of that college.',
+        403
+      );
+    }
+
     return sendSuccess(res, listing);
   } catch (err) {
     console.error('getListingDetails error:', err);

@@ -74,6 +74,16 @@ const initiateExchange = async (req, res) => {
       return sendError(res, 'This item is no longer available for purchase.', 409);
     }
 
+    const buyerCollege = (req.user?.collegeName || '').trim().toLowerCase();
+    const listingCollege = (listing.collegeNameLower || listing.collegeName || '').trim().toLowerCase();
+    if (!buyerCollege || !listingCollege || buyerCollege !== listingCollege) {
+      return sendError(
+        res,
+        'Forbidden: You can only purchase items listed within your own college.',
+        403
+      );
+    }
+
     const resolvedBuyerId = req.user._id;
     const sellerId = listing.sellerId;
 

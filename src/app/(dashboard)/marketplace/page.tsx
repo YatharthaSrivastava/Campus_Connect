@@ -1,11 +1,12 @@
 'use client';
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { marketplaceAPI, exchangeAPI } from '@/lib/apiClient';
 import { useAuth } from '@/context/AuthContext';
 import { getCollegeShortName } from '@/lib/colleges';
 import ItemChatModal, { ChatListing } from '@/components/ItemChatModal';
-import { Search, ShieldCheck, Package } from 'lucide-react';
+import { Search, ShieldCheck, Package, Lock } from 'lucide-react';
 
 interface ListingItem {
   _id: string;
@@ -62,6 +63,11 @@ export default function MarketplacePage() {
   ];
 
   const fetchListings = async () => {
+    if (!user?.collegeName?.trim()) {
+      setListings([]);
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       const params: { category?: string; status?: string } = {
@@ -79,7 +85,7 @@ export default function MarketplacePage() {
 
   useEffect(() => {
     fetchListings();
-  }, [selectedCategory, statusFilter]);
+  }, [selectedCategory, statusFilter, user?.collegeName]);
 
   const handleOpenBuyChat = (listing: ListingItem) => {
     setDetailItem(null);
@@ -226,20 +232,44 @@ export default function MarketplacePage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-200">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#005F73] tracking-tight">
-            Inter-Campus Marketplace
+            Campus Marketplace
           </h1>
           <p className="text-xs sm:text-sm text-[#334155] mt-1 font-medium">
-            Verified peer-to-peer exchange for textbooks, lab kits, drafters, and calculators across all colleges.
+            {user?.collegeName
+              ? `Private marketplace — items are visible only to verified students of ${getCollegeShortName(user.collegeName)}.`
+              : 'Set your college in your profile to view and list items for your campus only.'}
           </p>
         </div>
 
         <button
           onClick={() => setShowModal(true)}
-          className="w-full sm:w-auto px-5 py-2.5 bg-[#005F73] hover:bg-[#0A9396] text-white font-bold rounded-2xl transition shadow-xs flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+          disabled={!user?.collegeName?.trim()}
+          className="w-full sm:w-auto px-5 py-2.5 bg-[#005F73] hover:bg-[#0A9396] text-white font-bold rounded-2xl transition shadow-xs flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap disabled:opacity-50"
         >
           <span>＋</span> List Item for Sale
         </button>
       </div>
+
+      {/* ── College Required Prompt ───────────────────────────────────── */}
+      {!user?.collegeName?.trim() && (
+        <div className="bg-[#E9D8A6]/30 border border-[#0A9396]/30 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5">
+            <Lock className="w-5 h-5 text-[#005F73] shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-extrabold text-[#005F73]">Select your college to unlock the marketplace</p>
+              <p className="text-xs text-[#334155]">
+                Listings are restricted exclusively to students from the same college.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/setup-profile"
+            className="px-4 py-2 bg-[#005F73] hover:bg-[#0A9396] text-white text-xs font-bold rounded-xl transition whitespace-nowrap"
+          >
+            Set College →
+          </Link>
+        </div>
+      )}
 
       {/* ── Search & Filter Controls ──────────────────────────────────── */}
       <div className="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 border border-gray-200 shadow-xs space-y-3">

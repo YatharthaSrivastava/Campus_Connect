@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { chatAPI, skillsAPI, exchangeAPI } from '@/lib/apiClient';
+import { chatAPI, skillsAPI, exchangeAPI, userAPI } from '@/lib/apiClient';
 import { getSocket } from '@/lib/socket';
 import { useAuth } from '@/context/AuthContext';
 import {
@@ -15,12 +15,14 @@ import {
   ShieldCheck,
   X,
   ArrowLeft,
+  Fingerprint,
 } from 'lucide-react';
 
 interface Participant {
   id?: string;
   name?: string;
   email?: string;
+  uniqueId?: string;
 }
 
 interface Conversation {
@@ -47,11 +49,14 @@ interface DirectMessage {
 
 interface Peer {
   _id: string;
+  uniqueId?: string;
   fullName: string;
-  email: string;
+  email?: string;
+  collegeName?: string;
   department?: string;
   academicYear?: number;
   skillsOffered?: string[];
+  isSelf?: boolean;
 }
 
 function MessagesContent() {
@@ -73,8 +78,13 @@ function MessagesContent() {
 
   // New DM Picker Modal
   const [showNewDM, setShowNewDM] = useState(false);
+  const [newDMTab, setNewDMTab] = useState<'unique_id' | 'peers'>('unique_id');
   const [peers, setPeers] = useState<Peer[]>([]);
   const [peerSearch, setPeerSearch] = useState('');
+  const [uniqueIdQuery, setUniqueIdQuery] = useState('');
+  const [searchingById, setSearchingById] = useState(false);
+  const [foundById, setFoundById] = useState<Peer | null>(null);
+  const [uniqueIdError, setUniqueIdError] = useState('');
 
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -219,16 +229,50 @@ function MessagesContent() {
     }
   };
 
-  const openNewDMModal = async () => {
+  const openNewDMModal = async (defaultTab: 'unique_id' | 'peers' = 'unique_id') => {
+    setNewDMTab(defaultTab);
+    setUniqueIdError('');
+    setFoundById(null);
     setShowNewDM(true);
     try {
       const res = await skillsAPI.matchPeers({});
       const list: Peer[] = (res.data?.data || []).filter(
-        (p: Peer) => p._id !== user?.id && p.email !== user?.email
+        (p: Peer) => p._id !== user?.id && (!p.email || p.email !== user?.email)
       );
       setPeers(list);
     } catch {
       setPeers([]);
+    }
+  };
+
+  const handleSearchByUniqueId = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = uniqueIdQuery.trim().toUpperCase();
+    if (!trimmed) {
+      setUniqueIdError('Please enter a Unique ID (e.g. CC-7K4M9P).');
+      setFoundById(null);
+      return;
+    }
+
+    try {
+      setSearchingById(true);
+      setUniqueIdError('');
+      setFoundById(null);
+      const res = await userAPI.findByUniqueId(trimmed);
+      const match = res.data?.data;
+      if (match) {
+        setFoundById({
+          ...match,
+          _id: match._id || match.id,
+        });
+      }
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        `No user found with Unique ID "${trimmed}".`;
+      setUniqueIdError(msg);
+    } finally {
+      setSearchingById(false);
     }
   };
 
@@ -237,12 +281,16 @@ function MessagesContent() {
       const res = await chatAPI.createConversation({
         peerId: peer._id,
         peerName: peer.fullName,
-        peerEmail: peer.email,
+        peerEmail: peer.email || '',
+        peerUniqueId: peer.uniqueId || '',
         type: 'direct',
       });
       const conv: Conversation = res.data?.data;
       if (conv) {
         setShowNewDM(false);
+        setUniqueIdQuery('');
+        setFoundById(null);
+        setUniqueIdError('');
         setConversations((prev) =>
           prev.some((c) => c.roomId === conv.roomId) ? prev : [conv, ...prev]
         );
@@ -307,14 +355,24 @@ function MessagesContent() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openNewDMModal}
-          className="w-full sm:w-auto px-4 py-2.5 bg-[#005F73] hover:bg-[#0A9396] text-white text-xs font-bold rounded-2xl transition shadow-xs flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
-        >
-          <Plus className="w-4 h-4" />
-          <span>New Message</span>
-        </button>
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <button
+            type="button"
+            onClick={() => openNewDMModal('unique_id')}
+            className="flex-1 sm:flex-none px-4 py-2.5 bg-[#E9D8A6] hover:bg-[#E9D8A6]/80 text-[#001219] text-xs font-bold rounded-2xl transition shadow-xs flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <Fingerprint className="w-4 h-4" />
+            <span>Find by ID</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => openNewDMModal('peers')}
+            className="flex-1 sm:flex-none px-4 py-2.5 bg-[#005F73] hover:bg-[#0A9396] text-white text-xs font-bold rounded-2xl transition shadow-xs flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4" />
+            <span>New Message</span>
+          </button>
+        </div>
       </div>
 
       {/* Split Inbox (Master-detail toggle on mobile/tablet, side-by-side on lg+) */}
@@ -378,10 +436,10 @@ function MessagesContent() {
                   </Link>
                   <button
                     type="button"
-                    onClick={openNewDMModal}
+                    onClick={() => openNewDMModal('unique_id')}
                     className="px-3 py-1.5 bg-[#E9D8A6] text-[#001219] text-[11px] font-bold rounded-lg cursor-pointer"
                   >
-                    Message Peer
+                    Find by ID
                   </button>
                 </div>
               </div>
@@ -472,9 +530,16 @@ function MessagesContent() {
                     {(getCounterpart(activeConv).name || 'P')[0].toUpperCase()}
                   </div>
                   <div className="min-w-0">
-                    <h2 className="text-sm font-extrabold text-[#005F73] truncate">
-                      {getCounterpart(activeConv).name || 'Campus Peer'}
-                    </h2>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h2 className="text-sm font-extrabold text-[#005F73] truncate">
+                        {getCounterpart(activeConv).name || 'Campus Peer'}
+                      </h2>
+                      {getCounterpart(activeConv).uniqueId && (
+                        <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#005F73]/10 text-[#005F73] border border-[#005F73]/20 shrink-0">
+                          {getCounterpart(activeConv).uniqueId}
+                        </span>
+                      )}
+                    </div>
                     <p className="text-[11px] text-gray-500 truncate flex items-center gap-1">
                       {activeConv.type === 'marketplace' ? (
                         <>
@@ -609,51 +674,169 @@ function MessagesContent() {
               </button>
             </div>
 
-            <div className="p-4 border-b border-gray-100">
-              <input
-                type="text"
-                autoFocus
-                value={peerSearch}
-                onChange={(e) => setPeerSearch(e.target.value)}
-                placeholder="Search mentors or peers by name, dept, or skill..."
-                className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs outline-none focus:border-[#0A9396]"
-              />
+            <div className="px-4 pt-3 pb-2 border-b border-gray-100">
+              <div className="flex gap-1 bg-gray-100 p-1 rounded-xl text-[11px] font-bold">
+                <button
+                  type="button"
+                  onClick={() => setNewDMTab('unique_id')}
+                  className={`flex-1 py-1.5 rounded-lg transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                    newDMTab === 'unique_id'
+                      ? 'bg-white text-[#005F73] shadow-xs'
+                      : 'text-gray-500 hover:text-gray-800'
+                  }`}
+                >
+                  <Fingerprint className="w-3.5 h-3.5" />
+                  <span>By Unique ID</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNewDMTab('peers')}
+                  className={`flex-1 py-1.5 rounded-lg transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                    newDMTab === 'peers'
+                      ? 'bg-white text-[#005F73] shadow-xs'
+                      : 'text-gray-500 hover:text-gray-800'
+                  }`}
+                >
+                  <Users className="w-3.5 h-3.5" />
+                  <span>College Peers</span>
+                </button>
+              </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto divide-y divide-gray-100">
-              {filteredPeers.length === 0 ? (
-                <div className="p-6 text-center text-xs text-gray-400">
-                  No matching mentors or peers found.
-                </div>
-              ) : (
-                filteredPeers.map((peer) => (
+            {newDMTab === 'unique_id' ? (
+              <div className="p-4 space-y-4 overflow-y-auto flex-1">
+                <p className="text-xs text-gray-500">
+                  Enter any student&apos;s Unique ID (like <span className="font-mono font-bold text-[#005F73]">CC-7K4M9P</span>) to message them directly — even across colleges.
+                </p>
+
+                <form onSubmit={handleSearchByUniqueId} className="flex gap-2">
+                  <input
+                    type="text"
+                    autoFocus
+                    value={uniqueIdQuery}
+                    onChange={(e) => {
+                      setUniqueIdQuery(e.target.value.toUpperCase());
+                      setUniqueIdError('');
+                    }}
+                    placeholder="e.g. CC-7K4M9P"
+                    className="flex-1 min-w-0 px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-mono uppercase tracking-wider outline-none focus:border-[#0A9396]"
+                  />
                   <button
-                    key={peer._id}
-                    type="button"
-                    onClick={() => startDirectChatWithPeer(peer)}
-                    className="w-full text-left p-4 hover:bg-[#faf8f5] transition flex items-center justify-between gap-3 cursor-pointer"
+                    type="submit"
+                    disabled={searchingById || !uniqueIdQuery.trim()}
+                    className="px-4 py-2.5 bg-[#005F73] hover:bg-[#0A9396] text-white text-xs font-bold rounded-xl transition cursor-pointer disabled:opacity-50 shrink-0"
                   >
+                    {searchingById ? 'Searching...' : 'Search'}
+                  </button>
+                </form>
+
+                {uniqueIdError && (
+                  <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs font-semibold text-[#BB3E03]">
+                    {uniqueIdError}
+                  </div>
+                )}
+
+                {foundById && (
+                  <div className="p-4 bg-[#faf8f5] border border-[#0A9396]/30 rounded-2xl flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-[#005F73] text-white font-black flex items-center justify-center shrink-0">
-                        {peer.fullName[0]?.toUpperCase() || 'P'}
+                      <div className="w-11 h-11 rounded-xl bg-[#005F73] text-white font-black flex items-center justify-center shrink-0">
+                        {foundById.fullName[0]?.toUpperCase() || 'P'}
                       </div>
                       <div className="min-w-0">
-                        <p className="text-xs font-extrabold text-[#001219] truncate">
-                          {peer.fullName}
-                        </p>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <p className="text-xs font-extrabold text-[#001219] truncate">
+                            {foundById.fullName}
+                          </p>
+                          {foundById.uniqueId && (
+                            <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-white border border-gray-200 text-[#005F73]">
+                              {foundById.uniqueId}
+                            </span>
+                          )}
+                        </div>
                         <p className="text-[11px] text-gray-500 truncate">
-                          {peer.department || 'Student'}
-                          {peer.academicYear ? ` · Year ${peer.academicYear}` : ''}
+                          {foundById.collegeName || 'CampusConnect Student'}
                         </p>
+                        {foundById.department && (
+                          <p className="text-[10px] text-gray-400 truncate">
+                            {foundById.department}
+                            {foundById.academicYear ? ` · Year ${foundById.academicYear}` : ''}
+                          </p>
+                        )}
                       </div>
                     </div>
-                    <span className="text-[11px] font-bold text-[#005F73] shrink-0">
-                      Message →
-                    </span>
-                  </button>
-                ))
-              )}
-            </div>
+
+                    {foundById.isSelf || foundById._id === user?.id ? (
+                      <span className="text-[11px] font-bold text-gray-400 shrink-0">
+                        That&apos;s you
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => startDirectChatWithPeer(foundById)}
+                        className="px-3.5 py-2 bg-[#005F73] hover:bg-[#0A9396] text-white text-xs font-bold rounded-xl transition cursor-pointer shrink-0"
+                      >
+                        Message →
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {user?.uniqueId && (
+                  <div className="pt-2 border-t border-gray-100 text-[11px] text-gray-400 text-center">
+                    Your Unique ID: <span className="font-mono font-bold text-[#005F73]">{user.uniqueId}</span>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <>
+                <div className="p-4 border-b border-gray-100">
+                  <input
+                    type="text"
+                    autoFocus
+                    value={peerSearch}
+                    onChange={(e) => setPeerSearch(e.target.value)}
+                    placeholder="Search mentors or peers by name, dept, or skill..."
+                    className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs outline-none focus:border-[#0A9396]"
+                  />
+                </div>
+
+                <div className="flex-1 overflow-y-auto divide-y divide-gray-100">
+                  {filteredPeers.length === 0 ? (
+                    <div className="p-6 text-center text-xs text-gray-400">
+                      No matching mentors or peers found.
+                    </div>
+                  ) : (
+                    filteredPeers.map((peer) => (
+                      <button
+                        key={peer._id}
+                        type="button"
+                        onClick={() => startDirectChatWithPeer(peer)}
+                        className="w-full text-left p-4 hover:bg-[#faf8f5] transition flex items-center justify-between gap-3 cursor-pointer"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-10 h-10 rounded-xl bg-[#005F73] text-white font-black flex items-center justify-center shrink-0">
+                            {peer.fullName[0]?.toUpperCase() || 'P'}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-extrabold text-[#001219] truncate">
+                              {peer.fullName}
+                            </p>
+                            <p className="text-[11px] text-gray-500 truncate">
+                              {peer.department || 'Student'}
+                              {peer.academicYear ? ` · Year ${peer.academicYear}` : ''}
+                              {peer.uniqueId ? ` · ${peer.uniqueId}` : ''}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="text-[11px] font-bold text-[#005F73] shrink-0">
+                          Message →
+                        </span>
+                      </button>
+                    ))
+                  )}
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}

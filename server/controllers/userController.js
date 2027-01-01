@@ -51,6 +51,37 @@ const updateProfile = async (req, res) => {
 };
 
 /**
+ * GET /api/v1/users/find-by-id?uniqueId=CC-XXXXXX
+ * Finds any CampusConnect user across colleges by their exact Unique ID for direct messaging.
+ */
+const findUserByUniqueId = async (req, res) => {
+  try {
+    const rawId = (req.query?.uniqueId || '').toString().trim().toUpperCase();
+    if (!rawId) {
+      return sendError(res, 'Please enter a Unique ID to search.', 400);
+    }
+
+    const user = await StoreService.findUserByUniqueId(rawId);
+    if (!user) {
+      return sendError(res, `No student found with Unique ID "${rawId}".`, 404);
+    }
+
+    const ensuredUser = await StoreService.ensureUserUniqueId(user);
+    const publicProfile = sanitizePublicUser(ensuredUser);
+    const isSelf = ensuredUser._id.toString() === req.user?._id?.toString();
+
+    return sendSuccess(
+      res,
+      { ...publicProfile, isSelf },
+      isSelf ? 'This is your own Unique ID.' : 'User found.'
+    );
+  } catch (err) {
+    console.error('findUserByUniqueId error:', err);
+    return sendError(res, 'Failed to search user by Unique ID', 500);
+  }
+};
+
+/**
  * GET /api/v1/users/:userId
  */
 const getUserById = async (req, res) => {
@@ -125,6 +156,7 @@ const getMyTransactions = async (req, res) => {
 module.exports = {
   updateProfile,
   getUserById,
+  findUserByUniqueId,
   searchUsers,
   getLeaderboard,
   getMyTransactions,

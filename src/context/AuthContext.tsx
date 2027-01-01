@@ -102,17 +102,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const storedToken = localStorage.getItem('cc_token');
     const storedUser = localStorage.getItem('cc_user');
+    let needsRefresh = false;
     if (storedToken && storedUser) {
       try {
         setToken(storedToken);
         const parsed = JSON.parse(storedUser) as Record<string, unknown>;
-        setUser(normalizeUser(parsed));
+        const normalized = normalizeUser(parsed);
+        setUser(normalized);
+        if (!normalized?.uniqueId) {
+          needsRefresh = true;
+        }
       } catch {
         localStorage.removeItem('cc_token');
         localStorage.removeItem('cc_user');
       }
     }
     setIsLoading(false);
+    if (needsRefresh) {
+      authAPI
+        .getMe()
+        .then((res) => {
+          const updatedUser = res.data?.data || res.data;
+          if (updatedUser) {
+            const safeUser = normalizeUser(updatedUser);
+            setUser(safeUser);
+            localStorage.setItem('cc_user', JSON.stringify(safeUser));
+          }
+        })
+        .catch(() => {});
+    }
   }, []);
 
   const persistSession = useCallback((authToken: string, rawUser: Record<string, unknown>) => {
