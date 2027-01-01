@@ -173,15 +173,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       collegeName?: string
     ): Promise<RegisterResult> => {
       const cleanEmail = email.trim().toLowerCase();
+      const rawCollege = (collegeName || '').trim();
+      if (!rawCollege) {
+        throw new Error('Please select or enter your college / university name.');
+      }
+
       const auth = getFirebaseAuth();
 
       if (auth) {
+        // Verify college name via backend (list check or Gemini AI) BEFORE creating the Firebase account
+        let resolvedCollege = rawCollege;
+        try {
+          const checkRes = await authAPI.verifyCollege(rawCollege);
+          const checkData = checkRes.data?.data;
+          if (checkData?.normalizedName) {
+            resolvedCollege = checkData.normalizedName;
+          }
+        } catch (verifyErr) {
+          throw new Error(mapFirebaseErrorMessage(verifyErr));
+        }
+
         try {
           const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
           if (fullName.trim()) {
             await updateProfile(cred.user, { displayName: fullName.trim() }).catch(() => {});
           }
           await sendEmailVerification(cred.user);
+          // Persist verified college so login() sends it to /auth/verify after email confirmation
+          try {
+            localStorage.setItem(
+              'cc_pending_college',
+              JSON.stringify({ email: cleanEmail, collegeName: resolvedCollege })
+            );
+          } catch {
+            // ignore storage errors
+          }
           // Sign out immediately so unverified users cannot bypass verification
           await signOut(auth).catch(() => {});
           return { requiresVerification: true, email: cleanEmail };
@@ -195,7 +221,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         email: cleanEmail,
         password,
         fullName,
-        collegeName,
+        collegeName: rawCollege,
       });
 
       const responseData = res.data?.data || res.data;
@@ -231,12 +257,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             throw err;
           }
 
+          let pendingCollege: string | undefined;
+          try {
+            const rawPending = localStorage.getItem('cc_pending_college');
+            if (rawPending) {
+              const parsed = JSON.parse(rawPending) as { email?: string; collegeName?: string };
+              if (parsed.email === cleanEmail && parsed.collegeName) {
+                pendingCollege = parsed.collegeName;
+              }
+            }
+          } catch {
+            // ignore storage errors
+          }
+
           const idToken = await cred.user.getIdToken(true);
           const res = await authAPI.verify({
             idToken,
             email: cleanEmail,
             fullName: cred.user.displayName || undefined,
+            collegeName: pendingCollege,
           });
+          if (pendingCollege) {
+            try {
+              localStorage.removeItem('cc_pending_college');
+            } catch {
+              // ignore
+            }
+          }
           const responseData = res.data?.data || res.data;
           if (!responseData?.token || !responseData?.user) {
             throw new Error('Unexpected response from server during sign-in.');

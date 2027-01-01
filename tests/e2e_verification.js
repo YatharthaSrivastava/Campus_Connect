@@ -34,7 +34,7 @@ async function runVerification() {
     fullName: 'Eve Outsider',
     email: `eve.${suffix}@example.com`,
     password: 'StrongPassword789!',
-    collegeName: 'Other College',
+    collegeName: 'IET Lucknow',
   };
 
   try {
@@ -44,6 +44,12 @@ async function runVerification() {
     console.log(`✅ 1. Health OK — database: ${health.data.database}, storage: ${health.data.imageStorage}`);
 
     // 2. Real registration with bcrypt password + unique ID generation
+    const emptyCollegeReg = await req(`${BASE_URL}/auth/register`, {
+      method: 'POST',
+      body: JSON.stringify({ ...userA, collegeName: '' }),
+    });
+    assert(emptyCollegeReg.status === 400, `Expected 400 for empty college, got ${emptyCollegeReg.status}`);
+
     const regA = await req(`${BASE_URL}/auth/register`, {
       method: 'POST',
       body: JSON.stringify(userA),

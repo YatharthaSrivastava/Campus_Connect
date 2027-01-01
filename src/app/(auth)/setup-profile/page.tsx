@@ -28,7 +28,7 @@ export default function SetupProfilePage() {
   const { user, token, isAuthenticated, isLoading, refreshUser } = useAuth();
   const router = useRouter();
 
-  const [collegeName, setCollegeName] = useState(user?.collegeName || 'Pranveer Singh Institute of Technology (PSIT), Kanpur');
+  const [collegeName, setCollegeName] = useState(user?.collegeName || '');
   const [customCollege, setCustomCollege] = useState('');
   const [department, setDepartment] = useState(user?.department || '');
   const [academicYear, setAcademicYear] = useState(user?.academicYear ? String(user.academicYear) : '');
@@ -105,13 +105,18 @@ export default function SetupProfilePage() {
       localStorage.setItem('cc_token', currentToken);
     }
 
+    const finalCollege = collegeName === 'other' ? customCollege.trim() : collegeName.trim();
+    if (!finalCollege) {
+      setError('Please select or enter your college / university name.');
+      return;
+    }
+
     if (!department || !academicYear || !collegeId) {
-      setError('Please fill in all required fields (College ID, Department, and Academic Year).');
+      setError('Please fill in all required fields (College, College ID, Department, and Academic Year).');
       return;
     }
 
     setIsSaving(true);
-    const finalCollege = collegeName === 'other' ? customCollege.trim() : collegeName;
     const profileData = {
       collegeName: finalCollege,
       department,
@@ -127,26 +132,16 @@ export default function SetupProfilePage() {
     try {
       await userAPI.updateProfile(profileData);
       await refreshUser();
+      router.push('/dashboard');
     } catch (err: unknown) {
-      console.warn('Profile update via API failed — saving locally:', err);
-      // Even if the API call fails (e.g. mock token), save profile in localStorage
-      // so the user can still access the dashboard
-      const storedUser = localStorage.getItem('cc_user');
-      if (storedUser) {
-        try {
-          const parsed = JSON.parse(storedUser);
-          const merged = { ...parsed, ...profileData };
-          localStorage.setItem('cc_user', JSON.stringify(merged));
-        } catch {
-          // ignore parse error
-        }
-      }
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        (err as { message?: string })?.message ||
+        'Could not save profile. Please check your college name and try again.';
+      setError(msg);
     } finally {
       setIsSaving(false);
     }
-
-    // Always navigate to dashboard — profile is saved either via API or locally
-    router.push('/dashboard');
   };
 
   if (isLoading) {
@@ -213,6 +208,7 @@ export default function SetupProfilePage() {
                 required
                 className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-[#001219] outline-none focus:border-[#0A9396]"
               >
+                <option value="">-- Select your college / university --</option>
                 {COLLEGES.map((c) => (
                   <option key={c.id} value={c.name}>
                     {c.name} ({c.city})
@@ -222,14 +218,19 @@ export default function SetupProfilePage() {
               </select>
 
               {collegeName === 'other' && (
-                <input
-                  type="text"
-                  required
-                  placeholder="Enter your College / University name..."
-                  value={customCollege}
-                  onChange={(e) => { setCustomCollege(e.target.value); setError(''); }}
-                  className="w-full px-4 py-2.5 bg-white border border-[#0A9396] rounded-xl text-xs outline-none focus:ring-2 focus:ring-[#0A9396]/30 mt-2"
-                />
+                <div className="space-y-1.5 mt-2">
+                  <input
+                    type="text"
+                    required
+                    placeholder="Enter official College / University name & city..."
+                    value={customCollege}
+                    onChange={(e) => { setCustomCollege(e.target.value); setError(''); }}
+                    className="w-full px-4 py-2.5 bg-white border border-[#0A9396] rounded-xl text-xs outline-none focus:ring-2 focus:ring-[#0A9396]/30"
+                  />
+                  <p className="text-[11px] text-[#005F73] font-medium">
+                    Custom college names are verified automatically by Gemini AI.
+                  </p>
+                </div>
               )}
             </div>
 

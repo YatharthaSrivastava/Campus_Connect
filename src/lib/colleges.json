@@ -1,0 +1,346 @@
+[
+  {
+    "id": "psit_kanpur",
+    "name": "Pranveer Singh Institute of Technology (PSIT), Kanpur",
+    "shortName": "PSIT Kanpur",
+    "city": "Kanpur",
+    "state": "Uttar Pradesh",
+    "type": "Engineering & Tech"
+  },
+  {
+    "id": "iit_kanpur",
+    "name": "Indian Institute of Technology (IIT), Kanpur",
+    "shortName": "IIT Kanpur",
+    "city": "Kanpur",
+    "state": "Uttar Pradesh",
+    "type": "Institute of National Importance"
+  },
+  {
+    "id": "hbtu_kanpur",
+    "name": "Harcourt Butler Technical University (HBTU), Kanpur",
+    "shortName": "HBTU Kanpur",
+    "city": "Kanpur",
+    "state": "Uttar Pradesh",
+    "type": "State Technical University"
+  },
+  {
+    "id": "iet_lucknow",
+    "name": "Institute of Engineering and Technology (IET), Lucknow",
+    "shortName": "IET Lucknow",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "State Engineering Institute"
+  },
+  {
+    "id": "iiit_lucknow",
+    "name": "Indian Institute of Information Technology (IIIT), Lucknow",
+    "shortName": "IIIT Lucknow",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "Institute of National Importance"
+  },
+  {
+    "id": "iim_lucknow",
+    "name": "Indian Institute of Management (IIM), Lucknow",
+    "shortName": "IIM Lucknow",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "Institute of National Importance"
+  },
+  {
+    "id": "lu_lucknow",
+    "name": "University of Lucknow (LU), Lucknow",
+    "shortName": "Lucknow University",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "State University"
+  },
+  {
+    "id": "bbau_lucknow",
+    "name": "Babasaheb Bhimrao Ambedkar University (BBAU), Lucknow",
+    "shortName": "BBAU Lucknow",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "Central University"
+  },
+  {
+    "id": "aktu_lucknow",
+    "name": "Dr. A.P.J. Abdul Kalam Technical University (AKTU), Lucknow",
+    "shortName": "AKTU Lucknow",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "State Technical University"
+  },
+  {
+    "id": "kgmu_lucknow",
+    "name": "King George's Medical University (KGMU), Lucknow",
+    "shortName": "KGMU Lucknow",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "State Medical University"
+  },
+  {
+    "id": "sgpgims_lucknow",
+    "name": "Sanjay Gandhi Postgraduate Institute of Medical Sciences (SGPGIMS), Lucknow",
+    "shortName": "SGPGIMS Lucknow",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "Medical Institute"
+  },
+  {
+    "id": "rmlnlu_lucknow",
+    "name": "Dr. Ram Manohar Lohia National Law University (RMLNLU), Lucknow",
+    "shortName": "RMLNLU Lucknow",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "National Law University"
+  },
+  {
+    "id": "amity_lucknow",
+    "name": "Amity University, Lucknow",
+    "shortName": "Amity Lucknow",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "Private University"
+  },
+  {
+    "id": "integral_lucknow",
+    "name": "Integral University, Lucknow",
+    "shortName": "Integral Lucknow",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "Private University"
+  },
+  {
+    "id": "bbdu_lucknow",
+    "name": "Babu Banarasi Das University (BBDU), Lucknow",
+    "shortName": "BBDU Lucknow",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "Private University"
+  },
+  {
+    "id": "bbdniit_lucknow",
+    "name": "Babu Banarasi Das Northern India Institute of Technology (BBDNIIT), Lucknow",
+    "shortName": "BBDNIIT Lucknow",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "Engineering & Tech"
+  },
+  {
+    "id": "bbdec_lucknow",
+    "name": "Babu Banarasi Das Engineering College (BBDEC), Lucknow",
+    "shortName": "BBDEC Lucknow",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "Engineering & Tech"
+  },
+  {
+    "id": "srmu_lucknow",
+    "name": "Shri Ramswaroop Memorial University (SRMU), Lucknow",
+    "shortName": "SRMU Lucknow",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "Private University"
+  },
+  {
+    "id": "srmcem_lucknow",
+    "name": "Shri Ramswaroop Memorial College of Engineering and Management (SRMCEM), Lucknow",
+    "shortName": "SRMCEM Lucknow",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "Engineering & Management"
+  },
+  {
+    "id": "gitm_lucknow",
+    "name": "Goel Institute of Technology and Management (GITM), Lucknow",
+    "shortName": "GITM Lucknow",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "Engineering & Management"
+  },
+  {
+    "id": "biet_lucknow",
+    "name": "Bansal Institute of Engineering and Technology (BIET), Lucknow",
+    "shortName": "BIET Lucknow",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "Engineering & Tech"
+  },
+  {
+    "id": "aiet_lucknow",
+    "name": "Azad Institute of Engineering and Technology (AIET), Lucknow",
+    "shortName": "AIET Lucknow",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "Engineering & Tech"
+  },
+  {
+    "id": "sms_lucknow",
+    "name": "School of Management Sciences (SMS), Lucknow",
+    "shortName": "SMS Lucknow",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "Engineering & Management"
+  },
+  {
+    "id": "ritm_lucknow",
+    "name": "Rameshwaram Institute of Technology and Management (RITM), Lucknow",
+    "shortName": "RITM Lucknow",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "Engineering & Management"
+  },
+  {
+    "id": "rrimt_lucknow",
+    "name": "RR Institute of Modern Technology (RRIMT), Lucknow",
+    "shortName": "RRIMT Lucknow",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "Engineering & Tech"
+  },
+  {
+    "id": "sitm_lucknow",
+    "name": "Saroj Institute of Technology and Management (SITM), Lucknow",
+    "shortName": "SITM Lucknow",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "Engineering & Management"
+  },
+  {
+    "id": "muit_lucknow",
+    "name": "Maharishi University of Information Technology (MUIT), Lucknow",
+    "shortName": "MUIT Lucknow",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "Private University"
+  },
+  {
+    "id": "era_lucknow",
+    "name": "Era University, Lucknow",
+    "shortName": "Era University",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "Private University"
+  },
+  {
+    "id": "jaipuria_lucknow",
+    "name": "Jaipuria Institute of Management, Lucknow",
+    "shortName": "Jaipuria Lucknow",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "Management Institute"
+  },
+  {
+    "id": "npgc_lucknow",
+    "name": "National Post Graduate College (NPGC), Lucknow",
+    "shortName": "NPGC Lucknow",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "Autonomous College"
+  },
+  {
+    "id": "it_college_lucknow",
+    "name": "Isabella Thoburn College (IT College), Lucknow",
+    "shortName": "IT College Lucknow",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "Degree College"
+  },
+  {
+    "id": "shia_pg_lucknow",
+    "name": "Shia Post Graduate College, Lucknow",
+    "shortName": "Shia PG Lucknow",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "Degree College"
+  },
+  {
+    "id": "lcp_lucknow",
+    "name": "Lucknow Public College of Professional Studies (LPCPS), Lucknow",
+    "shortName": "LPCPS Lucknow",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "Professional Studies"
+  },
+  {
+    "id": "lcc_lucknow",
+    "name": "Lucknow Christian College, Lucknow",
+    "shortName": "Christian College",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "Degree College"
+  },
+  {
+    "id": "sherwood_lucknow",
+    "name": "Sherwood College of Engineering Research and Technology, Lucknow",
+    "shortName": "Sherwood Lucknow",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "Engineering & Tech"
+  },
+  {
+    "id": "cipet_lucknow",
+    "name": "Central Institute of Petrochemicals Engineering & Technology (CIPET), Lucknow",
+    "shortName": "CIPET Lucknow",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "type": "Central Technical Institute"
+  },
+  {
+    "id": "dtu_delhi",
+    "name": "Delhi Technological University (DTU), Delhi",
+    "shortName": "DTU Delhi",
+    "city": "New Delhi",
+    "state": "Delhi",
+    "type": "State University"
+  },
+  {
+    "id": "nit_delhi",
+    "name": "National Institute of Technology (NIT), Delhi",
+    "shortName": "NIT Delhi",
+    "city": "New Delhi",
+    "state": "Delhi",
+    "type": "NIT"
+  },
+  {
+    "id": "vit_vellore",
+    "name": "Vellore Institute of Technology (VIT), Vellore",
+    "shortName": "VIT Vellore",
+    "city": "Vellore",
+    "state": "Tamil Nadu",
+    "type": "Deemed University"
+  },
+  {
+    "id": "bits_pilani",
+    "name": "Birla Institute of Technology and Science (BITS), Pilani",
+    "shortName": "BITS Pilani",
+    "city": "Pilani",
+    "state": "Rajasthan",
+    "type": "Deemed University"
+  },
+  {
+    "id": "nit_trichy",
+    "name": "National Institute of Technology (NIT), Trichy",
+    "shortName": "NIT Trichy",
+    "city": "Tiruchirappalli",
+    "state": "Tamil Nadu",
+    "type": "NIT"
+  },
+  {
+    "id": "iit_bombay",
+    "name": "Indian Institute of Technology (IIT), Bombay",
+    "shortName": "IIT Bombay",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "type": "IIT"
+  },
+  {
+    "id": "iit_delhi",
+    "name": "Indian Institute of Technology (IIT), Delhi",
+    "shortName": "IIT Delhi",
+    "city": "New Delhi",
+    "state": "Delhi",
+    "type": "IIT"
+  }
+]

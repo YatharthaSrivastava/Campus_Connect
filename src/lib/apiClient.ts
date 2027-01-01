@@ -45,6 +45,10 @@ export const authAPI = {
     collegeName?: string;
   }) => apiClient.post('/auth/verify', data),
 
+  // POST /auth/verify-college - Verifies custom ("Other") college names via Gemini AI
+  verifyCollege: (collegeName: string) =>
+    apiClient.post('/auth/verify-college', { collegeName }, { timeout: 20000 }),
+
   // GET /auth/session - Fetches current authenticated user profile context
   getSession: () => apiClient.get('/auth/session'),
   getMe: () => apiClient.get('/auth/session'),

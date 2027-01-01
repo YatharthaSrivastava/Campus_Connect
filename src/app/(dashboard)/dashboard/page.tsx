@@ -32,7 +32,7 @@ export default function DashboardPage() {
     }
   };
 
-  const collegeDisplay = user?.collegeName || 'Pranveer Singh Institute of Technology (PSIT), Kanpur';
+  const collegeDisplay = user?.collegeName || 'College not set';
 
   useEffect(() => {
     async function fetchMembers() {

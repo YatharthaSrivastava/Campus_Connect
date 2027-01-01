@@ -2,6 +2,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const StoreService = require('../services/storeService');
+const { verifyCollegeName } = require('../services/collegeVerifier');
 const { validateInstitutionalEmail } = require('../utils/domainValidator');
 const { sendSuccess, sendError } = require('../utils/apiResponse');
 const { isFirebaseInitialized, getFirebaseAdminAuth } = require('../config/firebase');
@@ -134,6 +135,28 @@ const verifyTokenAndDomain = async (req, res) => {
     }
 
     let user = await StoreService.findUserByEmail(verifiedEmail);
+    let verifiedCollegeName = '';
+    if (collegeName && collegeName.toString().trim()) {
+      let collegeCheck;
+      try {
+        collegeCheck = await verifyCollegeName(collegeName);
+      } catch (verifyErr) {
+        return sendError(
+          res,
+          verifyErr.message || 'College verification failed.',
+          verifyErr.statusCode || 400
+        );
+      }
+      if (!collegeCheck.valid) {
+        return sendError(
+          res,
+          `Invalid college name: ${collegeCheck.reason}`,
+          400
+        );
+      }
+      verifiedCollegeName = collegeCheck.normalizedName;
+    }
+
     if (!user) {
       const resolvedName =
         (fullName && fullName.trim()) ||
@@ -144,7 +167,7 @@ const verifyTokenAndDomain = async (req, res) => {
         email: verifiedEmail,
         fullName: resolvedName,
         department: '',
-        collegeName: (collegeName && collegeName.trim()) || '',
+        collegeName: verifiedCollegeName,
         collegeId: '',
         academicYear: null,
         section: '',
@@ -159,8 +182,8 @@ const verifyTokenAndDomain = async (req, res) => {
       if (isEmailVerified && !user.isVerified) updates.isVerified = true;
       if (avatarUrl && !user.avatarUrl) updates.avatarUrl = avatarUrl;
       if (uid && user.firebaseUid?.startsWith('local_')) updates.firebaseUid = uid;
-      if (collegeName && collegeName.trim() && !user.collegeName) {
-        updates.collegeName = collegeName.trim();
+      if (verifiedCollegeName && !user.collegeName) {
+        updates.collegeName = verifiedCollegeName;
       }
       if (Object.keys(updates).length > 0) {
         const updated = await StoreService.updateUser(user._id, updates);
@@ -222,6 +245,28 @@ const register = async (req, res) => {
       return sendError(res, 'Full name must be at least 2 characters.', 400);
     }
 
+    if (!collegeName || typeof collegeName !== 'string' || !collegeName.trim()) {
+      return sendError(res, 'College / University name is required.', 400);
+    }
+
+    let collegeCheck;
+    try {
+      collegeCheck = await verifyCollegeName(collegeName);
+    } catch (verifyErr) {
+      return sendError(
+        res,
+        verifyErr.message || 'College verification failed.',
+        verifyErr.statusCode || 400
+      );
+    }
+    if (!collegeCheck.valid) {
+      return sendError(
+        res,
+        `Invalid college name: ${collegeCheck.reason}`,
+        400
+      );
+    }
+
     const cleanEmail = email.trim().toLowerCase();
     const existingUser = await StoreService.findUserByEmail(cleanEmail);
     if (existingUser) {
@@ -235,7 +280,7 @@ const register = async (req, res) => {
       email: cleanEmail,
       passwordHash,
       fullName: fullName.trim(),
-      collegeName: (collegeName && collegeName.trim()) || '',
+      collegeName: collegeCheck.normalizedName,
       department: (department && department.trim()) || '',
       collegeId: '',
       academicYear: null,
@@ -301,8 +346,46 @@ const login = async (req, res) => {
   }
 };
 
+/**
+ * POST /api/v1/auth/verify-college
+ * Validates a college name against the curated list or Gemini AI (for custom "Other" entries).
+ */
+const verifyCollege = async (req, res) => {
+  try {
+    const { collegeName } = req.body || {};
+    if (!collegeName || typeof collegeName !== 'string' || !collegeName.trim()) {
+      return sendError(res, 'Please enter your college or university name.', 400);
+    }
+
+    let result;
+    try {
+      result = await verifyCollegeName(collegeName);
+    } catch (verifyErr) {
+      return sendError(
+        res,
+        verifyErr.message || 'College verification failed.',
+        verifyErr.statusCode || 400
+      );
+    }
+
+    if (!result.valid) {
+      return sendError(
+        res,
+        `College name could not be verified: ${result.reason}`,
+        400
+      );
+    }
+
+    return sendSuccess(res, result, 'College verified.');
+  } catch (err) {
+    console.error('verifyCollege error:', err);
+    return sendError(res, 'Failed to verify college name.', 500);
+  }
+};
+
 module.exports = {
   verifyTokenAndDomain,
+  verifyCollege,
   getSession,
   register,
   login,

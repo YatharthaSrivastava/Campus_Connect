@@ -1,5 +1,6 @@
 const StoreService = require('../services/storeService');
-const { sanitizePublicUser } = require('./authController');
+const { verifyCollegeName } = require('../services/collegeVerifier');
+const { sanitizeUser, sanitizePublicUser } = require('./authController');
 const { sendSuccess, sendError } = require('../utils/apiResponse');
 
 /**
@@ -32,6 +33,40 @@ const updateProfile = async (req, res) => {
       return sendError(res, 'No valid fields provided for update', 400);
     }
 
+    // Ensure user's college field is never empty, and verify custom entries with Gemini
+    if (updates.collegeName !== undefined) {
+      const rawCollege = (updates.collegeName || '').toString().trim();
+      if (!rawCollege) {
+        return sendError(res, 'College / University name cannot be empty.', 400);
+      }
+
+      const currentCollege = (req.user?.collegeName || '').trim().toLowerCase();
+      if (rawCollege.toLowerCase() !== currentCollege) {
+        let collegeCheck;
+        try {
+          collegeCheck = await verifyCollegeName(rawCollege);
+        } catch (verifyErr) {
+          return sendError(
+            res,
+            verifyErr.message || 'College verification failed.',
+            verifyErr.statusCode || 400
+          );
+        }
+        if (!collegeCheck.valid) {
+          return sendError(
+            res,
+            `Invalid college name: ${collegeCheck.reason}`,
+            400
+          );
+        }
+        updates.collegeName = collegeCheck.normalizedName;
+      } else {
+        updates.collegeName = rawCollege;
+      }
+    } else if (!req.user?.collegeName || !req.user.collegeName.trim()) {
+      return sendError(res, 'Please select or enter your college / university name.', 400);
+    }
+
     if (updates.skillsOffered && Array.isArray(updates.skillsOffered)) {
       updates.skillsOffered = updates.skillsOffered.map((s) => s.trim()).filter(Boolean).slice(0, 10);
     }
@@ -43,7 +78,7 @@ const updateProfile = async (req, res) => {
 
     const updatedUser = await StoreService.updateUser(req.user._id, updates);
 
-    return sendSuccess(res, updatedUser, 'Profile updated successfully');
+    return sendSuccess(res, updatedUser ? sanitizeUser(updatedUser) : null, 'Profile updated successfully');
   } catch (err) {
     console.error('updateProfile error:', err);
     return sendError(res, 'Failed to update profile', 500);
@@ -91,7 +126,7 @@ const getUserById = async (req, res) => {
       return sendError(res, 'User not found', 404);
     }
     const isSelf = user._id.toString() === req.user?._id?.toString();
-    return sendSuccess(res, isSelf ? user : sanitizePublicUser(user));
+    return sendSuccess(res, isSelf ? sanitizeUser(user) : sanitizePublicUser(user));
   } catch (err) {
     console.error('getUserById error:', err);
     return sendError(res, 'Failed to fetch user', 500);

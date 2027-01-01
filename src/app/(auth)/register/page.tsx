@@ -31,7 +31,7 @@ function GoogleIcon() {
 }
 
 export default function RegisterPage() {
-  const [collegeName, setCollegeName] = useState(COLLEGES[0].name);
+  const [collegeName, setCollegeName] = useState('');
   const [customCollege, setCustomCollege] = useState('');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -47,10 +47,14 @@ export default function RegisterPage() {
 
   const handleGoogleSignIn = async () => {
     setError('');
+    const finalCollege = collegeName === 'other' ? customCollege.trim() : collegeName;
+    if (!finalCollege) {
+      setError('Please select or enter your college / university name before continuing.');
+      return;
+    }
     setGoogleLoading(true);
     try {
-      const finalCollege = collegeName === 'other' ? customCollege.trim() : collegeName;
-      await loginWithGoogle(finalCollege || undefined);
+      await loginWithGoogle(finalCollege);
       router.push('/dashboard');
     } catch (err: unknown) {
       setError((err as { message?: string })?.message || 'Google sign-in failed.');
@@ -165,6 +169,7 @@ export default function RegisterPage() {
             required
             className="w-full px-3 py-2.5 bg-white border border-gray-200 rounded-xl text-xs font-semibold text-[#001219] outline-none focus:border-[#0A9396]"
           >
+            <option value="">-- Select your college / university --</option>
             {COLLEGES.map((c) => (
               <option key={c.id} value={c.name}>
                 {c.name} ({c.city})
@@ -174,17 +179,22 @@ export default function RegisterPage() {
           </select>
 
           {collegeName === 'other' && (
-            <input
-              type="text"
-              required
-              placeholder="Enter your College / University name..."
-              value={customCollege}
-              onChange={(e) => {
-                setCustomCollege(e.target.value);
-                setError('');
-              }}
-              className="w-full px-3 py-2 bg-white border border-[#0A9396] rounded-xl text-xs outline-none focus:ring-2 focus:ring-[#0A9396]/30 mt-2"
-            />
+            <div className="space-y-1.5 mt-2">
+              <input
+                type="text"
+                required
+                placeholder="Enter official College / University name & city..."
+                value={customCollege}
+                onChange={(e) => {
+                  setCustomCollege(e.target.value);
+                  setError('');
+                }}
+                className="w-full px-3 py-2 bg-white border border-[#0A9396] rounded-xl text-xs outline-none focus:ring-2 focus:ring-[#0A9396]/30"
+              />
+              <p className="text-[11px] text-[#005F73] font-medium">
+                Custom college names are verified automatically by Gemini AI to ensure real institutions.
+              </p>
+            </div>
           )}
         </div>
 
@@ -256,13 +266,19 @@ export default function RegisterPage() {
 
         <button
           type="submit"
-          disabled={isLoading || !email || !fullName || password.length < 8}
+          disabled={
+            isLoading ||
+            !email ||
+            !fullName ||
+            password.length < 8 ||
+            !(collegeName === 'other' ? customCollege.trim() : collegeName)
+          }
           className="w-full py-3 bg-[#005F73] hover:bg-[#0A9396] text-white font-extrabold rounded-xl transition shadow-md disabled:opacity-50 cursor-pointer"
         >
           {isLoading ? (
             <span className="flex items-center justify-center gap-2">
               <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-              Creating account...
+              {collegeName === 'other' ? 'Verifying college...' : 'Creating account...'}
             </span>
           ) : (
             'Create Free Account →'
